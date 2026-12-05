@@ -76,10 +76,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ChooseAppView), findsOneWidget);
       expect(find.text('Choose Your App'), findsOneWidget);
-      expect(find.text('Customer App'), findsOneWidget);
-      expect(find.text('Partner / Affiliate App'), findsOneWidget);
-      expect(find.text('Distributor App'), findsOneWidget);
-      expect(find.text('Technician App'), findsOneWidget);
+      expect(find.text('Customer'), findsOneWidget);
+      expect(find.text('Partner / Affiliate'), findsOneWidget);
+      expect(find.text('Distributor'), findsOneWidget);
+      expect(find.text('Technician'), findsOneWidget);
 
       await tester.tap(find.text('Partner / Affiliate App'));
       await tester.pumpAndSettle();
@@ -527,7 +527,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ChooseAppView), findsOneWidget);
 
-      await tester.tap(find.text('Customer App'));
+      await tester.tap(find.text('Customer'));
       await tester.pumpAndSettle();
       expect(find.byType(LoginView), findsOneWidget);
       await tester.enterText(
