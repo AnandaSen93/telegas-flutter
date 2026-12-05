@@ -1,0 +1,290 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:telegas/views/initial_pages/choose_app/choose_app_provider.dart';
+import 'package:telegas/views/initial_pages/login/login_provider.dart';
+import 'package:telegas/views/initial_pages/login/login_view.dart';
+import 'package:telegas/views/technician/history/technician_history_view.dart';
+import 'package:telegas/views/technician/home/technician_home_view.dart';
+import 'package:telegas/views/technician/jobs/technician_jobs_provider.dart';
+import 'package:telegas/views/technician/jobs/technician_jobs_view.dart';
+import 'package:telegas/views/technician/menu/technician_menu_provider.dart';
+import 'package:telegas/views/technician/menu/technician_menu_view.dart';
+import 'package:telegas/views/technician/notifications/technician_notifications_provider.dart';
+import 'package:telegas/views/technician/notifications/technician_notifications_view.dart';
+import 'package:telegas/views/technician/profile/technician_profile_view.dart';
+import 'package:telegas/views/technician/profile/technician_profile_provider.dart';
+
+Widget _technicianApp() => MultiProvider(
+  providers: [
+    ChangeNotifierProvider(create: (_) => TechnicianMenuProvider()),
+    ChangeNotifierProvider(create: (_) => TechnicianJobsProvider()),
+    ChangeNotifierProvider(create: (_) => TechnicianProfileProvider()),
+    ChangeNotifierProvider(create: (_) => TechnicianNotificationsProvider()),
+  ],
+  child: const MaterialApp(home: TechnicianMenuView()),
+);
+
+void main() {
+  testWidgets('Technician tabs display jobs, history and profile', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_technicianApp());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(find.byType(TechnicianHomeView), findsOneWidget);
+    expect(find.text('Technician Dashboard'), findsOneWidget);
+    expect(find.text('Ready for the road,\nDaniel?'), findsOneWidget);
+    expect(find.text('Kwame Boateng'), findsOneWidget);
+    expect(find.text('Start Work'), findsOneWidget);
+    expect(
+      find.byKey(const Key('technician-notification-count')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('technician-menu-tab-1')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TechnicianJobsView), findsOneWidget);
+    expect(find.text('Work & Assignments'), findsOneWidget);
+    final pageTitle = tester.widget<Text>(find.text('Work & Assignments'));
+    expect(pageTitle.style?.fontSize, 26);
+    expect(pageTitle.style?.fontWeight, FontWeight.w600);
+    expect(
+      tester
+          .getSize(find.byKey(const Key('technician-search-search-my-jobs...')))
+          .height,
+      52,
+    );
+    expect(find.byKey(const Key('technician-job-tg-job-1001')), findsNothing);
+    expect(find.byKey(const Key('technician-job-tg-job-1002')), findsOneWidget);
+    expect(
+      tester
+          .getSize(find.byKey(const Key('technician-job-tg-job-1002')))
+          .height,
+      84,
+    );
+    expect(find.text('Accepted'), findsOneWidget);
+    expect(find.text('Requested'), findsNothing);
+    await tester.drag(
+      find.byKey(const Key('technician-my-jobs-scroll')),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-job-tg-job-1003')),
+    );
+    expect(find.text('On the way'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('technician-menu-tab-2')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TechnicianHistoryView), findsOneWidget);
+    expect(find.text('Job History'), findsOneWidget);
+    expect(find.byKey(const Key('technician-job-tg-job-0998')), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('technician-history-scroll')),
+      const Offset(0, -700),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-job-tg-job-0992')),
+    );
+    expect(find.text('Completed'), findsNWidgets(3));
+
+    await tester.tap(find.byKey(const Key('technician-menu-tab-3')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TechnicianProfileView), findsOneWidget);
+    expect(find.text('Daniel K. Addo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Technician can advance a job through shared statuses', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_technicianApp());
+
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-dashboard-action')),
+    );
+    await tester.tap(find.byKey(const Key('technician-dashboard-action')));
+    await tester.pumpAndSettle();
+    expect(find.text('End Work'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('technician-menu-tab-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('On the way'), findsNWidgets(2));
+    await tester.tap(find.byKey(const Key('technician-job-tg-job-1002')));
+    await tester.pumpAndSettle();
+    expect(find.text('End Work'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('technician-job-advance')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .element(find.byType(TechnicianMenuView))
+          .read<TechnicianJobsProvider>()
+          .completedCount,
+      4,
+    );
+    expect(find.byKey(const Key('technician-job-tg-job-1002')), findsNothing);
+
+    await tester.drag(
+      find.byKey(const Key('technician-my-jobs-scroll')),
+      const Offset(0, 700),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-search-search-my-jobs...')),
+    );
+    await tester.enterText(
+      find.byKey(const Key('technician-search-search-my-jobs...')),
+      'Akosua',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('technician-job-tg-job-1003')), findsOneWidget);
+    expect(find.byKey(const Key('technician-job-tg-job-1001')), findsNothing);
+  });
+
+  testWidgets('Technician login opens the Technician dashboard', (
+    tester,
+  ) async {
+    final chooseApp = ChooseAppProvider()
+      ..selectApp(ChooseAppProvider.technicianApp);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: chooseApp),
+          ChangeNotifierProvider(create: (_) => LoginProvider()),
+        ],
+        child: const MaterialApp(home: LoginView()),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'technician@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login-password')),
+      'ValidPass123',
+    );
+    await tester.ensureVisible(find.text('Log in securely'));
+    await tester.tap(find.text('Log in securely'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TechnicianMenuView), findsOneWidget);
+    expect(find.text('Technician Dashboard'), findsOneWidget);
+  });
+
+  testWidgets('Technician profile locks contact fields and edits address', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_technicianApp());
+    await tester.tap(find.byKey(const Key('technician-menu-tab-3')));
+    await tester.pumpAndSettle();
+
+    final emailField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('technician-profile-email')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    final mobileField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('technician-profile-mobile')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(emailField.readOnly, isTrue);
+    expect(mobileField.readOnly, isTrue);
+
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-profile-address')),
+    );
+    await tester.enterText(
+      find.byKey(const Key('technician-profile-address')),
+      'New address, Accra',
+    );
+    await tester.pump();
+
+    final profile = tester
+        .element(find.byType(TechnicianMenuView))
+        .read<TechnicianProfileProvider>();
+    expect(profile.address, 'New address, Accra');
+
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-profile-save')),
+    );
+    await tester.tap(find.byKey(const Key('technician-profile-save')));
+    await tester.pump();
+    expect(find.textContaining('Profile is valid'), findsOneWidget);
+  });
+
+  testWidgets('Technician notifications filter and mark updates read', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_technicianApp());
+    await tester.tap(find.byKey(const Key('technician-notifications')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TechnicianNotificationsView), findsOneWidget);
+    expect(find.text('New job assigned'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const Key('technician-notification-filter-unread')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('technician-notification-item-new-job')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('technician-notification-item-job-completed')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const Key('technician-notifications-mark-all-read')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No notifications'), findsOneWidget);
+    expect(
+      find.text('You’re all caught up on technician updates.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('technician-notifications-back')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('technician-notification-count')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Technician profile opens the notification page', (tester) async {
+    await tester.pumpWidget(_technicianApp());
+    await tester.tap(find.byKey(const Key('technician-menu-tab-3')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-profile-option-notifications')),
+    );
+    await tester.tap(
+      find.byKey(const Key('technician-profile-option-notifications')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TechnicianNotificationsView), findsOneWidget);
+    expect(find.text('New job assigned'), findsOneWidget);
+  });
+}
