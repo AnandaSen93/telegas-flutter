@@ -13,29 +13,29 @@ class ChooseAppView extends StatelessWidget {
     _WorkspaceOption(
       name: ChooseAppProvider.customerApp,
       description: 'Utilities, packages and refills',
-      icon: Icons.person_outline,
-      iconColor: AppColors.blue,
+      iconAsset: 'assets/images/customer_profile.png',
+      iconHeight: 20,
       iconBackground: Color(0xFF9AD9FF),
     ),
     _WorkspaceOption(
       name: ChooseAppProvider.partnerApp,
       description: 'Referrals, earnings and estates',
-      icon: Icons.handshake_outlined,
-      iconColor: AppColors.mediumBlue,
+      iconAsset: 'assets/images/partner_affilliate.png',
+      iconHeight: 21,
       iconBackground: Color(0xFFF1F6FC),
     ),
     _WorkspaceOption(
       name: ChooseAppProvider.distributorApp,
       description: 'Orders, dispatch and your team',
-      icon: Icons.local_shipping_outlined,
-      iconColor: Color(0xFFF86118),
+      iconAsset: 'assets/images/distributor.png',
+      iconHeight: 18,
       iconBackground: Color(0xFFFFE9DF),
     ),
     _WorkspaceOption(
       name: ChooseAppProvider.technicianApp,
       description: 'Assigned jobs and field service',
-      icon: Icons.engineering_outlined,
-      iconColor: AppColors.teal,
+      iconAsset: 'assets/images/technician.png',
+      iconHeight: 28,
       iconBackground: Color(0xFFC9F7EE),
     ),
   ];
@@ -231,7 +231,13 @@ class _WorkspaceCard extends StatelessWidget {
                   color: option.iconBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(option.icon, color: option.iconColor, size: 27),
+                child: Center(
+                  child: Image.asset(
+                    option.iconAsset,
+                    height: option.iconHeight,
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -273,14 +279,14 @@ class _WorkspaceOption {
   const _WorkspaceOption({
     required this.name,
     required this.description,
-    required this.icon,
-    required this.iconColor,
+    required this.iconAsset,
+    required this.iconHeight,
     required this.iconBackground,
   });
 
   final String name;
   final String description;
-  final IconData icon;
-  final Color iconColor;
+  final String iconAsset;
+  final double iconHeight;
   final Color iconBackground;
 }

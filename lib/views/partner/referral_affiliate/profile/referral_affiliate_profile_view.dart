@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'referral_affiliate_profile_provider.dart';
 import 'referral_affiliate_profile_options_view.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateProfileView extends StatefulWidget {
   const ReferralAffiliateProfileView({super.key});
 
@@ -43,7 +45,8 @@ class _ReferralAffiliateProfileViewState
                     'Profile',
                     style: TextStyle(
                       color: _ink,
-                      fontSize: 24,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -66,7 +69,8 @@ class _ReferralAffiliateProfileViewState
                     'Edit Your Profile',
                     style: TextStyle(
                       color: _ink,
-                      fontSize: 24,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -247,7 +251,17 @@ class _ReferralAffiliateProfileViewState
         isExpanded: true,
         style: const TextStyle(color: _ink, fontSize: 15),
         iconEnabledColor: _muted,
-        decoration: _fieldDecoration('Gender', Icons.transgender),
+        decoration: _fieldDecoration('Gender', Icons.transgender).copyWith(
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Image.asset(
+              'assets/images/gender_icon.png',
+              width: 20,
+              height: 20,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
         items: [
           for (final gender in ReferralAffiliateProfileProvider.genders)
             DropdownMenuItem(value: gender, child: Text(gender)),

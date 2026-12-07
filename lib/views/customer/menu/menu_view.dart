@@ -15,10 +15,10 @@ class MenuView extends StatelessWidget {
   const MenuView({super.key});
 
   static const _tabs = [
-    _MenuTab(label: 'Home', icon: Icons.home_outlined),
-    _MenuTab(label: 'Services', icon: Icons.settings_outlined),
-    _MenuTab(label: 'Profile', icon: Icons.person_outline),
-    _MenuTab(label: 'Others', icon: Icons.grid_view_outlined),
+    _MenuTab(label: 'Home', iconAsset: 'assets/images/menu_home.png'),
+    _MenuTab(label: 'Services', iconAsset: 'assets/images/menu_service.png'),
+    _MenuTab(label: 'Profile', iconAsset: 'assets/images/menu_profile.png'),
+    _MenuTab(label: 'Others', iconAsset: 'assets/images/menu_others.png'),
   ];
 
   @override
@@ -46,7 +46,8 @@ class MenuView extends StatelessWidget {
             bottom: false,
             child: Column(
               children: [
-                _HomeHeader(unreadCount: unreadCount),
+                if (provider.selectedIndex == 0)
+                  _HomeHeader(unreadCount: unreadCount),
                 Expanded(child: _buildSelectedContent(provider.selectedIndex)),
               ],
             ),
@@ -58,39 +59,48 @@ class MenuView extends StatelessWidget {
             top: false,
             child: SizedBox(
               height: 62,
-              child: Row(
-                children: List.generate(_tabs.length, (index) {
-                  final tab = _tabs[index];
-                  final isSelected = index == provider.selectedIndex;
-                  final color = isSelected
-                      ? AppColors.accent
-                      : AppColors.textMuted;
+              child: Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Row(
+                  children: List.generate(_tabs.length, (index) {
+                    final tab = _tabs[index];
+                    final isSelected = index == provider.selectedIndex;
+                    final color = isSelected
+                        ? AppColors.accent
+                        : AppColors.textMuted;
 
-                  return Expanded(
-                    child: InkWell(
-                      key: Key('menu-tab-$index'),
-                      onTap: () =>
-                          context.read<MenuProvider>().selectTab(index),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(tab.icon, color: color, size: 23),
-                          const SizedBox(height: 3),
-                          Text(
-                            tab.label,
-                            style: TextStyle(
+                    return Expanded(
+                      child: InkWell(
+                        key: Key('menu-tab-$index'),
+                        onTap: () =>
+                            context.read<MenuProvider>().selectTab(index),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Image.asset(
+                              tab.iconAsset,
+                              width: 20,
+                              height: 20,
                               color: color,
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w500
-                                  : FontWeight.w400,
+                              fit: BoxFit.contain,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            Text(
+                              tab.label,
+                              style: TextStyle(
+                                color: color,
+                                fontSize: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -151,8 +161,9 @@ class _HomeHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -252,8 +263,8 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _MenuTab {
-  const _MenuTab({required this.label, required this.icon});
+  const _MenuTab({required this.label, required this.iconAsset});
 
   final String label;
-  final IconData icon;
+  final String iconAsset;
 }

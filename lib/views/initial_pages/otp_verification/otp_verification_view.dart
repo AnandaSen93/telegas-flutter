@@ -207,15 +207,16 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                                                               ? value
                                                                     .text[index]
                                                               : '',
-                                                          style:
-                                                              const TextStyle(
-                                                                color: AppColors
-                                                                    .white,
-                                                                fontSize: 21,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w600,
-                                                              ),
+                                                          style: const TextStyle(
+                                                            color:
+                                                                AppColors.white,
+                                                            fontFamily:
+                                                                AppTypography
+                                                                    .headingFontFamily,
+                                                            fontSize: 20,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                          ),
                                                         ),
                                                       ),
                                                     );

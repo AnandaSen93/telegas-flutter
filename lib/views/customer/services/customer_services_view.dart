@@ -10,6 +10,12 @@ import '../profile/customer_profile_provider.dart';
 import 'customer_services_provider.dart';
 import 'order_confirmed_view.dart';
 
+String _utilityImage(UtilityType utility) => switch (utility) {
+  UtilityType.gas => 'assets/images/gas.png',
+  UtilityType.water => 'assets/images/water.png',
+  UtilityType.waterAndGas => 'assets/images/gas+water.png',
+};
+
 class CustomerServicesView extends StatelessWidget {
   const CustomerServicesView({super.key});
 
@@ -35,12 +41,12 @@ class CustomerServicesView extends StatelessWidget {
                 ),
                 // TODO(api): Remove this preview switch when product state comes from the API.
                 // if (kDebugMode)
-                  CustomerProductPreviewToggle(
-                    key: const Key('services-state-preview-toggle'),
-                    hasPurchasedProducts: homeProvider.hasPurchasedProducts,
-                    onChanged: homeProvider.setHasPurchasedProducts,
-                    previewName: 'Services',
-                  ),
+                CustomerProductPreviewToggle(
+                  key: const Key('services-state-preview-toggle'),
+                  hasPurchasedProducts: homeProvider.hasPurchasedProducts,
+                  onChanged: homeProvider.setHasPurchasedProducts,
+                  previewName: 'Services',
+                ),
               ],
             ),
           ),
@@ -64,22 +70,22 @@ class CustomerServicesView extends StatelessWidget {
               const Text('Customer Service', style: AppTypography.pageTitle),
               const SizedBox(height: 5),
               const Text(
-                'Request a refill or delivery for your connected products.',
+                'Manage your service in one place.',
                 style: AppTypography.description,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               _UtilitySelector(
                 selectedUtility: provider.selectedUtility,
                 onSelected: provider.selectUtility,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 24),
               _RefillCard(
                 utility: provider.selectedUtility,
                 quantity: provider.quantity,
                 onIncrement: provider.incrementQuantity,
                 onDecrement: provider.decrementQuantity,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 28),
               _DeliveryDetails(
                 address: _deliveryAddressSummary(profileProvider),
                 selectedDate: provider.selectedDeliveryDate,
@@ -89,33 +95,43 @@ class CustomerServicesView extends StatelessWidget {
                 onChooseDate: () => _selectDeliveryDate(context, provider),
                 onChangeAddress: () => _changeAddress(context, profileProvider),
               ),
-              const SizedBox(height: 16),
-              const _DeliveryNote(),
-              const SizedBox(height: 20),
-              FilledButton(
-                key: const Key('service-review-order'),
-                onPressed: () => _reviewOrder(context, provider),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.zero,
+              const SizedBox(height: 28),
+              SizedBox(
+                height: 44,
+                child: ElevatedButton(
+                  key: const Key('service-review-order'),
+                  onPressed: () => _reviewOrder(context, provider),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.white,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
                   ),
-                ),
-                child: const Text(
-                  'Review Order',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Review order',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Icon(Icons.arrow_forward, size: 18),
+                    ],
+                  ),
                 ),
               ),
               // TODO(api): Remove this preview switch when product state comes from the API.
-             // if (kDebugMode)
-                CustomerProductPreviewToggle(
-                  key: const Key('services-state-preview-toggle'),
-                  hasPurchasedProducts: homeProvider.hasPurchasedProducts,
-                  onChanged: homeProvider.setHasPurchasedProducts,
-                  previewName: 'Services',
-                ),
+              // if (kDebugMode)
+              CustomerProductPreviewToggle(
+                key: const Key('services-state-preview-toggle'),
+                hasPurchasedProducts: homeProvider.hasPurchasedProducts,
+                onChanged: homeProvider.setHasPurchasedProducts,
+                previewName: 'Services',
+              ),
             ],
           ),
         ),
@@ -255,10 +271,13 @@ class _UtilitySelector extends StatelessWidget {
               padding: EdgeInsets.only(
                 right: utility == UtilityType.values.last ? 0 : 8,
               ),
-              child: _UtilityChoice(
-                utility: utility,
-                selected: selectedUtility == utility,
-                onTap: () => onSelected(utility),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: _UtilityChoice(
+                  utility: utility,
+                  selected: selectedUtility == utility,
+                  onTap: () => onSelected(utility),
+                ),
               ),
             ),
           ),
@@ -290,12 +309,6 @@ class _UtilityChoice extends StatelessWidget {
       UtilityType.water => 'Water',
       UtilityType.waterAndGas => 'Water + Gas',
     };
-    final icon = switch (utility) {
-      UtilityType.gas => Icons.local_fire_department_outlined,
-      UtilityType.water => Icons.water_drop_outlined,
-      UtilityType.waterAndGas => Icons.inventory_2_outlined,
-    };
-
     return Material(
       color: selected ? color : AppColors.navy.withValues(alpha: 0.45),
       child: InkWell(
@@ -313,8 +326,14 @@ class _UtilityChoice extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: AppColors.white, size: 22),
-              const SizedBox(height: 5),
+              Image.asset(
+                _utilityImage(utility),
+                key: Key('service-utility-icon-${utility.name}'),
+                width: 36,
+                height: 36,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
@@ -353,136 +372,172 @@ class _RefillCard extends StatelessWidget {
         title: '250 Gal',
         subtitle: 'TG-ORD-1001 · Telegas (ID: 18944)',
         unitPrice: 460,
+        capacity: '80 CM',
       ),
       UtilityType.water => (
         title: 'Water supply',
         subtitle: 'Connected water service',
         unitPrice: 349,
+        capacity: 'Water',
       ),
       UtilityType.waterAndGas => (
         title: 'Water + Gas',
         subtitle: 'Combined utility service',
         unitPrice: 749,
+        capacity: 'Water + Gas',
       ),
     };
     final total = details.unitPrice * quantity;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.mediumBlue.withValues(alpha: 0.82),
-        border: Border.all(color: AppColors.textMuted.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(switch (utility) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          switch (utility) {
             UtilityType.gas => 'Refill your gas',
             UtilityType.water => 'Request water delivery',
             UtilityType.waterAndGas => 'Refill your water + gas',
-          }, style: AppTypography.cardTitle),
-          const SizedBox(height: 14),
-          Row(
+          },
+          style: const TextStyle(
+            color: AppColors.white,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          switch (utility) {
+            UtilityType.gas => 'Gas Details',
+            UtilityType.water => 'Water Details',
+            UtilityType.waterAndGas => 'Water + Gas Details',
+          },
+          style: const TextStyle(
+            color: AppColors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.mediumBlue.withValues(alpha: 0.82),
+            border: Border.all(
+              color: AppColors.textMuted.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                color: AppColors.navy.withValues(alpha: 0.55),
-                child: Icon(
-                  switch (utility) {
-                    UtilityType.gas => Icons.local_fire_department_outlined,
-                    UtilityType.water => Icons.water_drop_outlined,
-                    UtilityType.waterAndGas => Icons.inventory_2_outlined,
-                  },
-                  color: AppColors.accent,
-                  size: 27,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    color: const Color(0xFFFFEEE7),
+                    child: Image.asset(
+                      _utilityImage(utility),
+                      key: const Key('service-refill-icon'),
+                      width: 24,
+                      height: 24,
+                      color: AppColors.accent,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          details.title,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          details.subtitle,
+                          style: AppTypography.cardDescription,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 20),
+              Container(
+                key: const Key('service-quantity-section'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  border: Border.all(color: AppColors.borderMuted),
+                ),
+                child: Row(
                   children: [
-                    Text(details.title, style: AppTypography.cardTitle),
-                    const SizedBox(height: 3),
-                    Text(
-                      details.subtitle,
-                      style: AppTypography.cardDescription,
+                    _QuantityButton(
+                      key: const Key('service-quantity-decrement'),
+                      icon: Icons.remove,
+                      onTap: onDecrement,
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text(
+                            '$quantity',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.navy,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            details.capacity,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _QuantityButton(
+                      key: const Key('service-quantity-increment'),
+                      icon: Icons.add,
+                      onTap: onIncrement,
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: AppColors.textMuted),
-          ),
-          Container(
-            key: const Key('service-quantity-section'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              border: Border.all(color: AppColors.borderMuted),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Refill price', style: AppTypography.cardDescription),
             ),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Quantity',
-                    style: TextStyle(
-                      color: AppColors.navy,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                _QuantityButton(
-                  key: const Key('service-quantity-decrement'),
-                  icon: Icons.remove,
-                  onTap: onDecrement,
-                ),
-                SizedBox(
-                  width: 40,
-                  child: Text(
-                    '$quantity',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.navy,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                _QuantityButton(
-                  key: const Key('service-quantity-increment'),
-                  icon: Icons.add,
-                  onTap: onIncrement,
-                ),
-              ],
+            Text(
+              'GH¢ ${total.toStringAsFixed(2)}',
+              style: const TextStyle(
+                color: AppColors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Refill price',
-                  style: AppTypography.cardDescription,
-                ),
-              ),
-              Text(
-                'GH¢ $total',
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -535,167 +590,228 @@ class _DeliveryDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
-    final dateChoices = [
-      DateTime(today.year, today.month, today.day + 1),
-      DateTime(today.year, today.month, today.day + 2),
-    ];
+    final dateChoices = List.generate(
+      10,
+      (index) => DateTime(today.year, today.month, today.day + index + 1),
+    );
+    final customDate =
+        selectedDate != null &&
+        !dateChoices.any((date) => _isSameDate(selectedDate, date));
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.mediumBlue.withValues(alpha: 0.82),
-        border: Border.all(color: AppColors.textMuted.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Delivery details', style: AppTypography.cardTitle),
-          const SizedBox(height: 13),
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Delivery details',
+          style: TextStyle(
+            color: AppColors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.mediumBlue.withValues(alpha: 0.82),
+            border: Border.all(
+              color: AppColors.textMuted.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.location_on_outlined,
-                color: AppColors.accent,
-                size: 22,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Home', style: AppTypography.cardTitle),
-                    const SizedBox(height: 3),
-                    Text(address, style: AppTypography.cardDescription),
-                  ],
+              const Text(
+                'Delivery address',
+                style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              TextButton(
-                key: const Key('service-change-address'),
-                onPressed: onChangeAddress,
-                child: const Text(
-                  'Change',
-                  style: TextStyle(color: AppColors.accent),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Text('Delivery date', style: AppTypography.cardDescription),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var index = 0; index < dateChoices.length; index++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 7),
-                    child: _DeliveryDateChoice(
-                      key: Key('service-delivery-date-$index'),
-                      title: index == 0
-                          ? 'Tomorrow'
-                          : _formatDate(dateChoices[index]),
-                      date: dateChoices[index],
-                      selected: _isSameDate(selectedDate, dateChoices[index]),
-                      onTap: () => onDateSelected(dateChoices[index]),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    color: const Color(0xFFEAF4FE),
+                    child: const Icon(
+                      Icons.map_outlined,
+                      color: AppColors.brightBlue,
+                      size: 24,
                     ),
                   ),
-                ),
-              Expanded(
-                child: _CalendarDateChoice(
-                  selectedDate:
-                      selectedDate != null &&
-                          !dateChoices.any(
-                            (date) => _isSameDate(selectedDate, date),
-                          )
-                      ? selectedDate
-                      : null,
-                  onTap: onChooseDate,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Home', style: AppTypography.cardTitle),
+                        const SizedBox(height: 2),
+                        Text(address, style: AppTypography.cardDescription),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('service-change-address'),
+                    tooltip: 'Change delivery address',
+                    onPressed: onChangeAddress,
+                    icon: const Icon(
+                      Icons.check,
+                      color: Color(0xFF35D6B0),
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Divider(
+                color: AppColors.textMuted.withValues(alpha: 0.3),
+                height: 1,
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Delivery date',
+                style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Text('Time slot', style: AppTypography.cardDescription),
-          const SizedBox(height: 8),
-          Row(
-            children: List.generate(
-              CustomerServicesProvider.deliveryTimeSlots.length,
-              (index) {
-                final selected = selectedTimeSlot == index;
-                final enabled = selectedDate != null;
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 78,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < dateChoices.length; index++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _DeliveryDateChoice(
+                            key: Key('service-delivery-date-$index'),
+                            title: index == 0
+                                ? 'Tomorrow'
+                                : _formatDate(dateChoices[index]),
+                            date: dateChoices[index],
+                            selected: _isSameDate(
+                              selectedDate,
+                              dateChoices[index],
+                            ),
+                            onTap: () => onDateSelected(dateChoices[index]),
+                          ),
+                        ),
+                      _CalendarDateChoice(
+                        selectedDate: customDate ? selectedDate : null,
+                        onTap: onChooseDate,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Time slot',
+                style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: List.generate(
+                  CustomerServicesProvider.deliveryTimeSlots.length,
+                  (index) {
+                    final selected = selectedTimeSlot == index;
+                    final enabled = selectedDate != null;
 
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right:
-                          index ==
-                              CustomerServicesProvider
-                                      .deliveryTimeSlots
-                                      .length -
-                                  1
-                          ? 0
-                          : 7,
-                    ),
-                    child: Material(
-                      color: selected
-                          ? AppColors.blue
-                          : AppColors.navy.withValues(
-                              alpha: enabled ? 0.45 : 0.2,
-                            ),
-                      child: InkWell(
-                        key: Key('service-time-slot-$index'),
-                        onTap: enabled ? () => onTimeSlotSelected(index) : null,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 58),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.accent
-                                  : AppColors.textMuted.withValues(
-                                      alpha: enabled ? 1 : 0.4,
-                                    ),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            CustomerServicesProvider.deliveryTimeSlots[index],
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: enabled
-                                  ? AppColors.white
-                                  : AppColors.textMuted.withValues(alpha: 0.55),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right:
+                              index ==
+                                  CustomerServicesProvider
+                                          .deliveryTimeSlots
+                                          .length -
+                                      1
+                              ? 0
+                              : 7,
+                        ),
+                        child: Material(
+                          key: Key('service-time-slot-background-$index'),
+                          color: selected
+                              ? AppColors.white
+                              : AppColors.navy.withValues(
+                                  alpha: enabled ? 0.45 : 0.2,
+                                ),
+                          child: InkWell(
+                            key: Key('service-time-slot-$index'),
+                            onTap: enabled
+                                ? () => onTimeSlotSelected(index)
+                                : null,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 58),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: selected
+                                      ? AppColors.brightBlue
+                                      : AppColors.textMuted.withValues(
+                                          alpha: enabled ? 1 : 0.4,
+                                        ),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                CustomerServicesProvider
+                                    .deliveryTimeSlots[index],
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: selected
+                                      ? AppColors.navy
+                                      : enabled
+                                      ? AppColors.white
+                                      : AppColors.textMuted.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          if (selectedDate != null && selectedTimeSlot != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              key: const Key('service-selected-delivery-summary'),
-              width: double.infinity,
-              padding: const EdgeInsets.all(11),
-              color: AppColors.navy.withValues(alpha: 0.45),
-              child: Text(
-                'Selected: ${_formatDate(selectedDate!)} · '
-                '${CustomerServicesProvider.deliveryTimeSlots[selectedTimeSlot!]}',
-                style: AppTypography.cardDescription,
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
-        ],
-      ),
+              if (selectedDate != null && selectedTimeSlot != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  key: const Key('service-selected-delivery-summary'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(11),
+                  color: AppColors.navy.withValues(alpha: 0.45),
+                  child: Text(
+                    'Selected: ${_formatDate(selectedDate!)} · '
+                    '${CustomerServicesProvider.deliveryTimeSlots[selectedTimeSlot!]}',
+                    style: AppTypography.cardDescription,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 22),
+              const _DeliveryNote(),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -715,7 +831,19 @@ class _DeliveryDetails extends StatelessWidget {
   ];
 
   static String _formatDate(DateTime date) =>
-      '${date.day} ${_months[date.month - 1]} ${date.year}';
+      '${_dayWithOrdinal(date.day)} ${_months[date.month - 1]}';
+
+  static String _dayWithOrdinal(int day) {
+    final suffix = day % 100 >= 11 && day % 100 <= 13
+        ? 'th'
+        : switch (day % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+    return '$day$suffix';
+  }
 
   static bool _isSameDate(DateTime? first, DateTime second) =>
       first != null &&
@@ -877,60 +1005,65 @@ class _DeliveryDateChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.blue : AppColors.navy.withValues(alpha: 0.45),
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: selected ? AppColors.accent : AppColors.textMuted,
+    return SizedBox(
+      width: 148,
+      height: 78,
+      child: Material(
+        key: Key('service-delivery-date-background-${date.day}'),
+        color: selected ? AppColors.white : const Color(0xFF638BB5),
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: selected ? AppColors.brightBlue : Colors.transparent,
+                width: selected ? 1.5 : 0,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 10,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_month_outlined,
+                      color: selected ? AppColors.brightBlue : AppColors.white,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selected ? AppColors.navy : AppColors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '${date.day} ${_months[date.month - 1]}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.white,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                const SizedBox(height: 5),
+                Text(
+                  _DeliveryDetails._formatDate(date),
+                  style: TextStyle(
+                    color: selected
+                        ? AppColors.mediumBlue
+                        : AppColors.white.withValues(alpha: 0.82),
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
 }
 
 class _CalendarDateChoice extends StatelessWidget {
@@ -941,69 +1074,73 @@ class _CalendarDateChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.navy.withValues(alpha: 0.45),
-      child: InkWell(
-        key: const Key('service-choose-delivery-date'),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: selectedDate == null
-                  ? AppColors.textMuted
-                  : AppColors.accent,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.calendar_month_outlined,
+    return SizedBox(
+      width: 148,
+      height: 78,
+      child: Material(
+        color: selectedDate == null ? const Color(0xFF638BB5) : AppColors.white,
+        child: InkWell(
+          key: const Key('service-choose-delivery-date'),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(
                 color: selectedDate == null
-                    ? AppColors.textMuted
-                    : AppColors.accent,
-                size: 19,
+                    ? Colors.transparent
+                    : AppColors.brightBlue,
+                width: selectedDate == null ? 0 : 1.5,
               ),
-              const SizedBox(height: 3),
-              Text(
-                selectedDate == null
-                    ? 'Choose date'
-                    : _formatDate(selectedDate!),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_month_outlined,
+                      color: selectedDate == null
+                          ? AppColors.white
+                          : AppColors.brightBlue,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        selectedDate == null
+                            ? 'Choose date'
+                            : _DeliveryDetails._formatDate(selectedDate!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selectedDate == null
+                              ? AppColors.white
+                              : AppColors.navy,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 5),
+                Text(
+                  selectedDate == null ? 'Select date' : 'Change date',
+                  style: TextStyle(
+                    color: selectedDate == null
+                        ? AppColors.white.withValues(alpha: 0.82)
+                        : AppColors.mediumBlue,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-
-  static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
-  static String _formatDate(DateTime date) =>
-      '${date.day} ${_months[date.month - 1]}';
 }
 
 class _DeliveryNote extends StatelessWidget {
@@ -1011,32 +1148,44 @@ class _DeliveryNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const Key('service-delivery-note-section'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border.all(color: AppColors.borderMuted),
-      ),
-      child: TextField(
-        key: const Key('service-delivery-note'),
-        minLines: 2,
-        maxLines: 3,
-        style: const TextStyle(color: AppColors.navy),
-        decoration: InputDecoration(
-          labelText: 'Delivery note (optional)',
-          labelStyle: const TextStyle(color: AppColors.mediumBlue),
-          hintText: 'Add instructions for the delivery team',
-          hintStyle: TextStyle(
-            color: AppColors.mediumBlue.withValues(alpha: 0.72),
-            fontSize: 13,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Delivery note',
+          style: TextStyle(
+            color: AppColors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
         ),
-      ),
+        const SizedBox(height: 10),
+        Container(
+          key: const Key('service-delivery-note'),
+          height: 60,
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            border: Border.all(color: AppColors.borderMuted),
+          ),
+          child: TextField(
+            expands: true,
+            maxLines: null,
+            textAlignVertical: TextAlignVertical.top,
+            style: const TextStyle(color: AppColors.navy),
+            decoration: const InputDecoration(
+              hintText: 'e.g. Call on arrival',
+              hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

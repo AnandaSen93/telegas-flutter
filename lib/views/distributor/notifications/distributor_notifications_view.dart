@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'distributor_notifications_provider.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 const _background = Color(0xFFFBF5E9);
 const _orange = Color(0xFFFF5A12);
 const _ink = Color(0xFF1F3448);
@@ -40,8 +42,9 @@ class DistributorNotificationsView extends StatelessWidget {
                       'Notifications',
                       style: TextStyle(
                         color: _ink,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

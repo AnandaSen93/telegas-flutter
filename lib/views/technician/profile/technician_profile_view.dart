@@ -7,6 +7,8 @@ import '../shared/technician_widgets.dart';
 import 'technician_profile_options_view.dart';
 import 'technician_profile_provider.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class TechnicianProfileView extends StatefulWidget {
   const TechnicianProfileView({super.key});
 
@@ -41,6 +43,7 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                     'Profile',
                     style: TextStyle(
                       color: TechnicianColors.ink,
+                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
@@ -67,8 +70,9 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                     'Edit Your Profile',
                     style: TextStyle(
                       color: TechnicianColors.ink,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w700,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 15),
@@ -244,7 +248,17 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
         isExpanded: true,
         style: const TextStyle(color: TechnicianColors.ink, fontSize: 15),
         iconEnabledColor: TechnicianColors.muted,
-        decoration: _fieldDecoration('Gender', Icons.transgender),
+        decoration: _fieldDecoration('Gender', Icons.transgender).copyWith(
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(15.0),
+            child: Image.asset(
+              'assets/images/gender_icon.png',
+              width: 20,
+              height: 20,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
         items: [
           for (final gender in TechnicianProfileProvider.genders)
             DropdownMenuItem(value: gender, child: Text(gender)),

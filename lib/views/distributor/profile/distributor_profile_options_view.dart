@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../notifications/distributor_notifications_provider.dart';
 import '../notifications/distributor_notifications_view.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class DistributorProfileOptionsView extends StatelessWidget {
   const DistributorProfileOptionsView({super.key});
 
@@ -93,8 +95,9 @@ class DistributorProfileOptionsView extends StatelessWidget {
                 'Settings',
                 style: TextStyle(
                   color: _ink,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
@@ -157,8 +160,9 @@ class DistributorProfileOptionsView extends StatelessWidget {
           'Delete account?',
           style: TextStyle(
             color: _ink,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
@@ -383,8 +387,9 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 'Change password',
                 style: TextStyle(
                   color: _ink,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),

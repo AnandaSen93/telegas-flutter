@@ -221,8 +221,25 @@ class _RegisterViewState extends State<RegisterView> {
                           iconEnabledColor: AppColors.textMuted,
                           decoration: _fieldDecoration(
                             hintText: 'Gender',
-                            prefixIcon: Icons.transgender,
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.all(15),
+                              child: Image.asset(
+                                'assets/images/gender_icon.png',
+                                width: 15,
+                                height: 15,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
                           ),
+                          // .copyWith(
+                          //   prefixIcon: Image.asset(
+                          //     'assets/images/gender_icon.png',
+                          //     width: 16,
+                          //     height: 17,
+                          //     fit: BoxFit.contain,
+                          //   ),
+                          // )
+                          //,
                           items: const [
                             DropdownMenuItem(
                               value: 'Female',
@@ -533,13 +550,21 @@ class _RegisterViewState extends State<RegisterView> {
 
   InputDecoration _fieldDecoration({
     required String hintText,
-    required IconData prefixIcon,
+    Object? prefixIcon,
     Widget? suffixIcon,
   }) {
+    Widget? prefixWidget;
+
+    if (prefixIcon is IconData) {
+      prefixWidget = Icon(prefixIcon, color: AppColors.textMuted, size: 20);
+    } else if (prefixIcon is Widget) {
+      prefixWidget = prefixIcon;
+    }
+
     return InputDecoration(
       hintText: hintText,
       hintStyle: AppTypography.description,
-      prefixIcon: Icon(prefixIcon, color: AppColors.textMuted, size: 20),
+      prefixIcon: prefixWidget,
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: AppColors.navy.withValues(alpha: 0.5),
@@ -555,4 +580,29 @@ class _RegisterViewState extends State<RegisterView> {
       ),
     );
   }
+
+  // InputDecoration _fieldDecoration({
+  //   required String hintText,
+  //   required IconData prefixIcon,
+  //   Widget? suffixIcon,
+  // }) {
+  //   return InputDecoration(
+  //     hintText: hintText,
+  //     hintStyle: AppTypography.description,
+  //     prefixIcon: Icon(prefixIcon, color: AppColors.textMuted, size: 20),
+  //     suffixIcon: suffixIcon,
+  //     filled: true,
+  //     fillColor: AppColors.navy.withValues(alpha: 0.5),
+  //     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+  //     border: InputBorder.none,
+  //     enabledBorder: InputBorder.none,
+  //     focusedBorder: InputBorder.none,
+  //     errorBorder: const OutlineInputBorder(
+  //       borderSide: BorderSide(color: Color(0xFFFFB4AB)),
+  //     ),
+  //     focusedErrorBorder: const OutlineInputBorder(
+  //       borderSide: BorderSide(color: Color(0xFFFFB4AB)),
+  //     ),
+  //   );
+  // }
 }

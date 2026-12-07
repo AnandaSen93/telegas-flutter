@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateProfileOptionsView extends StatelessWidget {
   const ReferralAffiliateProfileOptionsView({super.key});
 
@@ -80,8 +82,9 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
                 'Settings',
                 style: TextStyle(
                   color: Color(0xFF1F3448),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
@@ -144,8 +147,9 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
           'Delete account?',
           style: TextStyle(
             color: Color(0xFF1F3448),
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
@@ -408,8 +412,9 @@ class _ChangeAffiliatePasswordSheetState
                 'Change password',
                 style: TextStyle(
                   color: Color(0xFF1F3448),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),

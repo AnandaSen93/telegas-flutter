@@ -159,8 +159,9 @@ class _LoginViewState extends State<LoginView> {
           'Reset your password',
           style: TextStyle(
             color: AppColors.white,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: Form(

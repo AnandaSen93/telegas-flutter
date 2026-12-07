@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart';
 class CustomerHomeProvider extends ChangeNotifier {
   static const refillThreshold = 30.0;
 
-  bool _hasPurchasedProducts = false;
+  bool _hasPurchasedProducts = true;
   String _selectedPackageFilter = 'All';
-  double _remainingPercentage = 70;
+  double _remainingPercentage = 28;
 
   bool get hasPurchasedProducts => _hasPurchasedProducts;
   String get selectedPackageFilter => _selectedPackageFilter;

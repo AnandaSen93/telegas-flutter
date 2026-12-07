@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class EstatePartnerProfileOptionsView extends StatelessWidget {
   const EstatePartnerProfileOptionsView({super.key});
 
@@ -76,8 +78,9 @@ class EstatePartnerProfileOptionsView extends StatelessWidget {
                 'Settings',
                 style: TextStyle(
                   color: Color(0xFF1F3448),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
@@ -140,8 +143,9 @@ class EstatePartnerProfileOptionsView extends StatelessWidget {
           'Delete account?',
           style: TextStyle(
             color: Color(0xFF1F3448),
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
@@ -404,8 +408,9 @@ class _EstateChangePasswordSheetState
                 'Change password',
                 style: TextStyle(
                   color: Color(0xFF1F3448),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),

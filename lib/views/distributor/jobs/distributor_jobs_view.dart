@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../shared/models/job_status.dart';
 import '../orders/distributor_orders_provider.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class DistributorJobsView extends StatelessWidget {
   const DistributorJobsView({super.key});
 
@@ -28,8 +30,9 @@ class DistributorJobsView extends StatelessWidget {
                   'Jobs',
                   style: TextStyle(
                     color: _ink,
+                    fontFamily: AppTypography.headingFontFamily,
                     fontSize: 26,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                   ),
                 ),

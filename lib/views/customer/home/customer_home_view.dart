@@ -36,13 +36,13 @@ class CustomerHomeView extends StatelessWidget {
                   onFilterChanged: provider.setPackageFilter,
                 ),
               // TODO(api): Remove this preview switch when product state comes from the API.
-             // if (kDebugMode)
-                CustomerProductPreviewToggle(
-                  key: const Key('home-state-preview-toggle'),
-                  hasPurchasedProducts: provider.hasPurchasedProducts,
-                  onChanged: provider.setHasPurchasedProducts,
-                  previewName: 'Home',
-                ),
+              // if (kDebugMode)
+              CustomerProductPreviewToggle(
+                key: const Key('home-state-preview-toggle'),
+                hasPurchasedProducts: provider.hasPurchasedProducts,
+                onChanged: provider.setHasPurchasedProducts,
+                previewName: 'Home',
+              ),
             ],
           ),
         ),
@@ -321,8 +321,9 @@ class _PackageCard extends StatelessWidget {
                 package.price,
                 style: const TextStyle(
                   color: AppColors.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(width: 5),
@@ -481,13 +482,28 @@ class _DeviceSummaryCard extends StatelessWidget {
                   children: [
                     const _Overline('ACTIVE PACKAGE'),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Smart Gas Connection',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Smart Gas Connection',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontFamily: AppTypography.headingFontFamily,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.keyboard_arrow_down,
+                          color: AppColors.white,
+                          size: 22,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -595,7 +611,8 @@ class _MetricCard extends StatelessWidget {
             value,
             style: const TextStyle(
               color: AppColors.white,
-              fontSize: 22,
+              fontFamily: AppTypography.headingFontFamily,
+              fontSize: 28,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -651,7 +668,8 @@ class _UsageOverview extends StatelessWidget {
                     key: const Key('remaining-percentage'),
                     style: const TextStyle(
                       color: AppColors.accent,
-                      fontSize: 54,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 72,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -674,7 +692,8 @@ class _UsageOverview extends StatelessWidget {
                     '23.5 cm',
                     style: TextStyle(
                       color: AppColors.white,
-                      fontSize: 20,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -739,7 +758,8 @@ class _RefillAlert extends StatelessWidget {
                       'Time to plan your refill',
                       style: TextStyle(
                         color: AppColors.navy,
-                        fontSize: 16,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -783,7 +803,8 @@ class _HomeSectionTitle extends StatelessWidget {
       title,
       style: const TextStyle(
         color: AppColors.white,
-        fontSize: 22,
+        fontFamily: AppTypography.headingFontFamily,
+        fontSize: 28,
         fontWeight: FontWeight.w700,
       ),
     );
@@ -827,14 +848,20 @@ class _QuickAction extends StatelessWidget {
                       title,
                       style: const TextStyle(
                         color: AppColors.white,
-                        fontSize: 18,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 2),
                     const Text(
                       'Manage your utility services.',
-                      style: AppTypography.cardDescription,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontFamily: AppTypography.bodyFontFamily,
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                 ),
@@ -872,7 +899,12 @@ class _CustomerGuideCard extends StatelessWidget {
                   children: [
                     Text(
                       'TeleGas Customer Guide',
-                      style: AppTypography.cardTitle,
+                      style: TextStyle(
+                        color: AppColors.white,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     SizedBox(height: 3),
                     Text(

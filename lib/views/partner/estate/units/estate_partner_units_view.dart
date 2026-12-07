@@ -6,6 +6,8 @@ import '../profile/estate_partner_profile_provider.dart';
 import 'estate_partner_add_unit_view.dart';
 import 'estate_partner_units_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class EstatePartnerUnitsView extends StatelessWidget {
   const EstatePartnerUnitsView({super.key});
 
@@ -32,6 +34,7 @@ class EstatePartnerUnitsView extends StatelessWidget {
                     'Estate Partner',
                     style: TextStyle(
                       color: _ink,
+                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
                     ),

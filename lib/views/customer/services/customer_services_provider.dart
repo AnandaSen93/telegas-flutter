@@ -4,8 +4,8 @@ enum UtilityType { gas, water, waterAndGas }
 
 class CustomerServicesProvider extends ChangeNotifier {
   static const deliveryTimeSlots = [
-    '9:00 AM - 12:00 PM',
-    '12:00 PM - 3:00 PM',
+    '8:00 AM - 11:00 AM',
+    '11:00 AM - 3:00 PM',
     '3:00 PM - 6:00 PM',
   ];
 
