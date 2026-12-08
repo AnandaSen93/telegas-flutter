@@ -1062,6 +1062,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
           ChangeNotifierProvider(create: (_) => ChooseAppProvider()),
           ChangeNotifierProvider(create: (_) => LoginProvider()),
           Provider(create: (_) => const OthersProvider()),

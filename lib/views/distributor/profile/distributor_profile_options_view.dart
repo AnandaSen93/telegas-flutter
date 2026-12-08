@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/network/auth_session_actions.dart';
 import '../notifications/distributor_notifications_provider.dart';
 import '../notifications/distributor_notifications_view.dart';
 
@@ -184,7 +185,7 @@ class DistributorProfileOptionsView extends StatelessWidget {
     if (!context.mounted || shouldContinue != true) {
       return;
     }
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   static void _showMessage(BuildContext context, String message) {

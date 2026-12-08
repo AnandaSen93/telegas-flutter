@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'shared/network/api_client.dart';
 import 'shared/network/app_api.dart';
 import 'shared/network/auth_session_provider.dart';
+import 'shared/network/auth_session_storage.dart';
 import 'shared/theme/app_design.dart';
 import 'views/customer/home/customer_home_provider.dart';
 import 'views/customer/menu/menu_provider.dart';
@@ -27,7 +28,7 @@ import 'views/initial_pages/splash/splash_view.dart';
 final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 void main() {
-  runApp(const MyApp());
+  runApp(const MyApp(authSessionStorage: FlutterSecureAuthSessionStorage()));
 }
 
 void _showApiMessage(String message) {
@@ -39,9 +40,10 @@ void _showApiMessage(String message) {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.apiClient});
+  const MyApp({super.key, this.apiClient, this.authSessionStorage});
 
   final ApiClient? apiClient;
+  final AuthSessionStorage? authSessionStorage;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +57,9 @@ class MyApp extends StatelessWidget {
         Provider<AppApi>(
           create: (context) => AppApi(context.read<ApiClient>()),
         ),
-        ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
+        ChangeNotifierProvider(
+          create: (_) => AuthSessionProvider(storage: authSessionStorage),
+        ),
         ChangeNotifierProvider(create: (_) => AppFlowProvider()),
         ChangeNotifierProvider(create: (_) => OnboardingProvider()),
         ChangeNotifierProvider(create: (_) => ChooseAppProvider()),

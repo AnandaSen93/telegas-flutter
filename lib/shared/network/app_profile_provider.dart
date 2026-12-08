@@ -103,7 +103,7 @@ abstract class AppProfileProvider extends ChangeNotifier {
       }
       _applyProfile(profile);
       _hasLoaded = true;
-      session.updateCoreProfile(name: _name, phone: _mobileNumber);
+      await session.updateCoreProfile(name: _name, phone: _mobileNumber);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -141,7 +141,7 @@ abstract class AppProfileProvider extends ChangeNotifier {
       _profileImageChanged = false;
       _hasLoaded = true;
       _revision++;
-      session.updateCoreProfile(name: _name, phone: _mobileNumber);
+      await session.updateCoreProfile(name: _name, phone: _mobileNumber);
     } finally {
       _isSaving = false;
       notifyListeners();

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../shared/network/auth_session_actions.dart';
 import '../../../shared/network/profile_api_actions.dart';
 import '../../../shared/theme/app_design.dart';
 import 'customer_address_fields.dart';
@@ -424,7 +425,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
       return;
     }
 
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   void _showMessage(String message) {

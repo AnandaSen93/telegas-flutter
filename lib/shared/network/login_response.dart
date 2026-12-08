@@ -19,41 +19,7 @@ class LoginResponse {
 
     final message = _requiredString(json, 'message');
     final data = _requiredMap(json, 'data');
-    final user = _requiredMap(data, 'user');
-    final tokenType = _requiredString(data, 'token_type').trim();
-    if (tokenType.toLowerCase() != 'bearer') {
-      throw const FormatException(
-        'The login API returned an unsupported token type.',
-      );
-    }
-    final affiliateProfile = data['affiliate_profile'];
-    final JsonMap? parsedAffiliateProfile;
-    if (affiliateProfile == null) {
-      parsedAffiliateProfile = null;
-    } else if (affiliateProfile is Map) {
-      parsedAffiliateProfile = Map<String, Object?>.from(affiliateProfile);
-    } else {
-      throw const FormatException(
-        'Expected affiliate_profile to be an object or null.',
-      );
-    }
-
-    return LoginResponse(
-      message: message,
-      data: LoginData(
-        accessToken: _requiredString(data, 'access_token'),
-        tokenType: tokenType,
-        user: LoginUser(
-          id: _requiredInt(user, 'id'),
-          name: _requiredString(user, 'name'),
-          email: _requiredString(user, 'email'),
-          phone: _requiredString(user, 'phone'),
-          userType: _requiredString(user, 'user_type'),
-          status: _requiredString(user, 'status'),
-        ),
-        affiliateProfile: parsedAffiliateProfile,
-      ),
-    );
+    return LoginResponse(message: message, data: LoginData.fromJson(data));
   }
 }
 
@@ -69,6 +35,49 @@ class LoginData {
   final String tokenType;
   final LoginUser user;
   final JsonMap? affiliateProfile;
+
+  factory LoginData.fromJson(JsonMap json) {
+    final tokenType = _requiredString(json, 'token_type').trim();
+    if (tokenType.toLowerCase() != 'bearer') {
+      throw const FormatException(
+        'The login API returned an unsupported token type.',
+      );
+    }
+
+    final affiliateProfile = json['affiliate_profile'];
+    final JsonMap? parsedAffiliateProfile;
+    if (affiliateProfile == null) {
+      parsedAffiliateProfile = null;
+    } else if (affiliateProfile is Map) {
+      parsedAffiliateProfile = Map<String, Object?>.from(affiliateProfile);
+    } else {
+      throw const FormatException(
+        'Expected affiliate_profile to be an object or null.',
+      );
+    }
+
+    final user = _requiredMap(json, 'user');
+    return LoginData(
+      accessToken: _requiredString(json, 'access_token'),
+      tokenType: tokenType,
+      user: LoginUser(
+        id: _requiredInt(user, 'id'),
+        name: _requiredString(user, 'name'),
+        email: _requiredString(user, 'email'),
+        phone: _requiredString(user, 'phone'),
+        userType: _requiredString(user, 'user_type'),
+        status: _requiredString(user, 'status'),
+      ),
+      affiliateProfile: parsedAffiliateProfile,
+    );
+  }
+
+  JsonMap toJson() => {
+    'access_token': accessToken,
+    'token_type': tokenType,
+    'user': user.toJson(),
+    'affiliate_profile': affiliateProfile,
+  };
 }
 
 class LoginUser {
@@ -87,6 +96,15 @@ class LoginUser {
   final String phone;
   final String userType;
   final String status;
+
+  JsonMap toJson() => {
+    'id': id,
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'user_type': userType,
+    'status': status,
+  };
 }
 
 String _requiredString(JsonMap json, String key) {

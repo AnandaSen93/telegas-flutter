@@ -5,21 +5,9 @@ import 'package:provider/provider.dart';
 import '../../../shared/network/api_exception.dart';
 import '../../../shared/network/app_api.dart';
 import '../../../shared/network/auth_session_provider.dart';
+import '../../../shared/network/authenticated_home.dart';
 import '../../../shared/theme/app_design.dart';
 import '../choose_app/choose_app_provider.dart';
-import '../../customer/menu/menu_view.dart';
-import '../../customer/role_home/role_home_placeholder_view.dart';
-import '../../distributor/menu/distributor_menu_provider.dart';
-import '../../distributor/menu/distributor_menu_view.dart';
-import '../../distributor/notifications/distributor_notifications_provider.dart';
-import '../../distributor/orders/distributor_orders_provider.dart';
-import '../../distributor/profile/distributor_profile_provider.dart';
-import '../../partner/partner_landing_view.dart';
-import '../../technician/jobs/technician_jobs_provider.dart';
-import '../../technician/menu/technician_menu_provider.dart';
-import '../../technician/menu/technician_menu_view.dart';
-import '../../technician/notifications/technician_notifications_provider.dart';
-import '../../technician/profile/technician_profile_provider.dart';
 import 'login_provider.dart';
 
 class LoginView extends StatefulWidget {
@@ -110,8 +98,26 @@ class _LoginViewState extends State<LoginView> {
         return;
       }
 
-      context.read<AuthSessionProvider>().save(response.data);
-      _openApp(accountApp);
+      final home = authenticatedHomeFor(response.data);
+      if (home == null) {
+        _showUnavailableMessage(
+          'This account has an unsupported role: ${response.data.user.userType}.',
+        );
+        return;
+      }
+
+      try {
+        await context.read<AuthSessionProvider>().save(response.data);
+      } on AuthSessionStorageException catch (error) {
+        if (mounted) {
+          _showUnavailableMessage(error.message);
+        }
+        return;
+      }
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute<void>(builder: (_) => home));
     } on ApiException catch (error) {
       if (mounted) {
         _showUnavailableMessage(error.message);
@@ -145,70 +151,6 @@ class _LoginViewState extends State<LoginView> {
       default:
         return null;
     }
-  }
-
-  void _openApp(String selectedApp) {
-    if (selectedApp == ChooseAppProvider.customerApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const MenuView()),
-      );
-      return;
-    }
-
-    if (selectedApp == ChooseAppProvider.partnerApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const PartnerLandingView()),
-      );
-      return;
-    }
-
-    if (selectedApp == ChooseAppProvider.distributorApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => DistributorMenuProvider(),
-            child: ChangeNotifierProvider(
-              create: (_) => DistributorOrdersProvider(),
-              child: ChangeNotifierProvider(
-                create: (_) => DistributorProfileProvider(),
-                child: ChangeNotifierProvider(
-                  create: (_) => DistributorNotificationsProvider(),
-                  child: const DistributorMenuView(),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
-
-    if (selectedApp == ChooseAppProvider.technicianApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => TechnicianMenuProvider(),
-            child: ChangeNotifierProvider(
-              create: (_) => TechnicianJobsProvider(),
-              child: ChangeNotifierProvider(
-                create: (_) => TechnicianProfileProvider(),
-                child: ChangeNotifierProvider(
-                  create: (_) => TechnicianNotificationsProvider(),
-                  child: const TechnicianMenuView(),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
-
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => RoleHomePlaceholderView(role: selectedApp),
-      ),
-    );
   }
 
   void _showUnavailableMessage(String message) {

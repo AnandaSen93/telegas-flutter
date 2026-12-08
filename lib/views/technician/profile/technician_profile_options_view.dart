@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/network/auth_session_actions.dart';
 import '../shared/technician_widgets.dart';
 
 class TechnicianProfileOptionsView extends StatelessWidget {
@@ -91,10 +92,7 @@ class TechnicianProfileOptionsView extends StatelessWidget {
               const SizedBox(height: 6),
               const Text(
                 'Manage your sign-in security or review account options.',
-                style: TextStyle(
-                  color: TechnicianColors.muted,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: TechnicianColors.muted, fontSize: 14),
               ),
               const SizedBox(height: 18),
               const _SettingsTile(
@@ -149,7 +147,7 @@ class TechnicianProfileOptionsView extends StatelessWidget {
       return;
     }
 
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   static void _showMessage(BuildContext context, String message) {
@@ -321,10 +319,7 @@ class _LogoutTile extends StatelessWidget {
                   color: TechnicianColors.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.logout,
-                  color: TechnicianColors.blue,
-                ),
+                child: const Icon(Icons.logout, color: TechnicianColors.blue),
               ),
               const SizedBox(width: 12),
               const Expanded(

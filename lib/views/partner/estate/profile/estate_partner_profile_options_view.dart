@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/network/auth_session_actions.dart';
+
 class EstatePartnerProfileOptionsView extends StatelessWidget {
   const EstatePartnerProfileOptionsView({super.key});
 
@@ -169,7 +171,7 @@ class EstatePartnerProfileOptionsView extends StatelessWidget {
     if (!context.mounted || shouldContinue != true) {
       return;
     }
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   static void _showMessage(BuildContext context, String message) {

@@ -29,6 +29,8 @@ Future<void> saveAppProfile(
     );
   } on ApiException catch (error) {
     if (context.mounted) _showMessage(context, error.message);
+  } on AuthSessionStorageException catch (error) {
+    if (context.mounted) _showMessage(context, error.message);
   } on FormatException {
     if (context.mounted) {
       _showMessage(context, 'The server returned an invalid profile response.');
@@ -45,6 +47,8 @@ Future<void> _loadProfile(
   try {
     await profile.loadProfile(api, session);
   } on ApiException catch (error) {
+    if (context.mounted) _showMessage(context, error.message);
+  } on AuthSessionStorageException catch (error) {
     if (context.mounted) _showMessage(context, error.message);
   } on FormatException {
     if (context.mounted) {

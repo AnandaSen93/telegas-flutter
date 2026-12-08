@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/network/auth_session_actions.dart';
 import '../../../shared/network/profile_api_actions.dart';
 import 'distributor_profile_options_view.dart';
 import 'distributor_profile_provider.dart';
@@ -414,7 +415,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
     if (!mounted || shouldLogout != true) {
       return;
     }
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   void _showMessage(String message) {
