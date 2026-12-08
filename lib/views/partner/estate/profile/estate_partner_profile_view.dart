@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/network/profile_api_actions.dart';
 import 'estate_partner_profile_options_view.dart';
 import 'estate_partner_profile_provider.dart';
 
@@ -24,6 +25,12 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
   final _imagePicker = ImagePicker();
 
   @override
+  void initState() {
+    super.initState();
+    initializeAppProfile(context, context.read<EstatePartnerProfileProvider>());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final profile = context.watch<EstatePartnerProfileProvider>();
 
@@ -36,6 +43,7 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
             child: Form(
               key: _formKey,
               child: Column(
+                key: ValueKey(profile.revision),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
@@ -59,6 +67,8 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
                     estateCode: profile.estateCode,
                     email: profile.email,
                     image: profile.profileImage,
+                    imageUrl: profile.avatarUrl,
+                    initials: profile.initials,
                     onEditImage: _showImageSourceOptions,
                   ),
                   const SizedBox(height: 24),
@@ -74,13 +84,26 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
                   const Text('Personal Details', style: _sectionTitleStyle),
                   const SizedBox(height: 11),
                   _textField(
+                    key: const Key('estate-profile-name'),
+                    initialValue: profile.name,
+                    label: 'Full Name',
+                    icon: Icons.person_outline,
+                    keyboardType: TextInputType.name,
+                    validator: (value) =>
+                        value == null || value.trim().length < 2
+                        ? 'Enter your name'
+                        : null,
+                    onChanged: profile.setName,
+                  ),
+                  _textField(
                     key: const Key('estate-profile-email'),
                     initialValue: profile.email,
                     label: 'Email Address',
                     icon: Icons.mail_outline,
                     keyboardType: TextInputType.emailAddress,
                     validator: _validateEmail,
-                    onChanged: profile.setEmail,
+                    onChanged: (_) {},
+                    readOnly: true,
                   ),
                   _textField(
                     key: const Key('estate-profile-mobile'),
@@ -95,24 +118,24 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
                   _dateOfBirthField(profile),
                   const SizedBox(height: 10),
                   const Text('Address Details', style: _sectionTitleStyle),
+                  const Text(
+                    'Address changes are not supported by the profile API yet.',
+                    style: TextStyle(color: _muted, fontSize: 13),
+                  ),
                   const SizedBox(height: 11),
                   _locationDropdown(
                     key: const Key('estate-profile-city'),
                     label: 'City',
                     value: profile.city,
                     items: EstatePartnerProfileProvider.cities,
-                    onChanged: profile.setCity,
-                    validator: (value) =>
-                        value == null ? 'Select your city' : null,
+                    validator: (_) => null,
                   ),
                   _locationDropdown(
                     key: const Key('estate-profile-region'),
                     label: 'State or Region',
                     value: profile.region,
                     items: EstatePartnerProfileProvider.regions,
-                    onChanged: profile.setRegion,
-                    validator: (value) =>
-                        value == null ? 'Select your state or region' : null,
+                    validator: (_) => null,
                   ),
                   _textField(
                     key: const Key('estate-profile-address'),
@@ -120,17 +143,16 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
                     label: 'Address',
                     icon: Icons.location_on_outlined,
                     keyboardType: TextInputType.streetAddress,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter your address'
-                        : null,
-                    onChanged: profile.setAddress,
+                    validator: (_) => null,
+                    onChanged: (_) {},
+                    readOnly: true,
                   ),
                   const SizedBox(height: 4),
                   SizedBox(
                     height: 54,
                     child: FilledButton(
                       key: const Key('estate-profile-save'),
-                      onPressed: _saveProfile,
+                      onPressed: profile.isSaving ? null : _saveProfile,
                       style: FilledButton.styleFrom(
                         backgroundColor: _orange,
                         foregroundColor: Colors.white,
@@ -138,9 +160,9 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Save Changes',
-                        style: TextStyle(
+                      child: Text(
+                        profile.isSaving ? 'Saving...' : 'Save Changes',
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -203,7 +225,10 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
       if (!mounted) {
         return;
       }
-      context.read<EstatePartnerProfileProvider>().setProfileImage(imageBytes);
+      context.read<EstatePartnerProfileProvider>().setProfileImage(
+        imageBytes,
+        fileName: pickedImage.name,
+      );
     } on PlatformException catch (error) {
       if (mounted) {
         _showMessage(
@@ -221,6 +246,7 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
     required TextInputType keyboardType,
     required FormFieldValidator<String> validator,
     required ValueChanged<String> onChanged,
+    bool readOnly = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -228,6 +254,7 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
         key: key,
         initialValue: initialValue,
         keyboardType: keyboardType,
+        readOnly: readOnly,
         style: const TextStyle(color: _ink, fontSize: 15),
         validator: validator,
         onChanged: onChanged,
@@ -247,12 +274,10 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
         iconEnabledColor: _muted,
         decoration: _fieldDecoration('Gender', Icons.transgender),
         items: [
-          for (final gender in EstatePartnerProfileProvider.genders)
+          for (final gender in profile.genderOptions)
             DropdownMenuItem(value: gender, child: Text(gender)),
         ],
         onChanged: profile.setGender,
-        validator: (value) =>
-            value == null || value.isEmpty ? 'Select your gender' : null,
       ),
     );
   }
@@ -262,7 +287,6 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
     required String label,
     required String? value,
     required List<String> items,
-    required ValueChanged<String?> onChanged,
     required FormFieldValidator<String> validator,
   }) {
     return Container(
@@ -270,6 +294,7 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
       child: DropdownButtonFormField<String>(
         key: key,
         initialValue: value,
+        onChanged: null,
         isExpanded: true,
         style: const TextStyle(color: _ink, fontSize: 15),
         iconEnabledColor: _muted,
@@ -278,7 +303,6 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
           for (final item in items)
             DropdownMenuItem(value: item, child: Text(item)),
         ],
-        onChanged: onChanged,
         validator: validator,
       ),
     );
@@ -290,8 +314,6 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
       child: FormField<DateTime>(
         key: const Key('estate-profile-date-of-birth'),
         initialValue: profile.dateOfBirth,
-        validator: (value) =>
-            value == null ? 'Select your date of birth' : null,
         builder: (field) => InkWell(
           onTap: () async {
             final today = DateTime.now();
@@ -358,13 +380,11 @@ class _EstatePartnerProfileViewState extends State<EstatePartnerProfileView> {
         ),
       );
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    _showMessage(
-      'Profile is valid. Saving will be available when account services are connected.',
-    );
+    await saveAppProfile(context, context.read<EstatePartnerProfileProvider>());
   }
 
   Future<void> _confirmLogout() async {
@@ -444,6 +464,8 @@ class _ProfileSummary extends StatelessWidget {
     required this.estateCode,
     required this.email,
     required this.image,
+    required this.imageUrl,
+    required this.initials,
     required this.onEditImage,
   });
 
@@ -453,6 +475,8 @@ class _ProfileSummary extends StatelessWidget {
   final String estateCode;
   final String email;
   final Uint8List? image;
+  final String? imageUrl;
+  final String initials;
   final VoidCallback onEditImage;
 
   @override
@@ -477,13 +501,15 @@ class _ProfileSummary extends StatelessWidget {
                     CircleAvatar(
                       radius: 34,
                       backgroundColor: const Color(0xFFFFE3D5),
-                      backgroundImage: profileImage == null
+                      backgroundImage: profileImage != null
+                          ? MemoryImage(profileImage)
+                          : imageUrl == null
                           ? null
-                          : MemoryImage(profileImage),
-                      child: profileImage == null
-                          ? const Text(
-                              'JM',
-                              style: TextStyle(
+                          : NetworkImage(imageUrl!),
+                      child: profileImage == null && imageUrl == null
+                          ? Text(
+                              initials,
+                              style: const TextStyle(
                                 color: Color(0xFFFF5A12),
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,

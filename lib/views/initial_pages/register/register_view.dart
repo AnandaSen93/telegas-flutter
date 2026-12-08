@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/network/api_exception.dart';
+import '../../../shared/network/app_api.dart';
 import '../../../shared/theme/app_design.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../choose_app/choose_app_provider.dart';
@@ -22,6 +24,14 @@ class _RegisterViewState extends State<RegisterView> {
     ChooseAppProvider.partnerApp,
     ChooseAppProvider.distributorApp,
   ];
+  static const _partnerTypes = [
+    'DEVELOPER',
+    'AGENT',
+    'PROPERTY_MANAGER',
+    'INSTALLER',
+    'MARKETING_AFFILIATE',
+    'OTHER',
+  ];
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -30,6 +40,8 @@ class _RegisterViewState extends State<RegisterView> {
   final _addressController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  String? _selectedPartnerType;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -125,19 +137,81 @@ class _RegisterViewState extends State<RegisterView> {
     return null;
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) {
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChangeNotifierProvider(
-          create: (_) => OtpVerificationProvider(),
-          child: OtpVerificationView(email: _emailController.text.trim()),
+    final selectedApp = context.read<ChooseAppProvider>().selectedApp;
+    final userType = switch (selectedApp) {
+      ChooseAppProvider.customerApp => 'CUSTOMER',
+      ChooseAppProvider.partnerApp => 'AFFILIATE',
+      ChooseAppProvider.distributorApp => 'DISTRIBUTOR',
+      _ => null,
+    };
+    if (userType == null) {
+      _showError('Select a supported account type.');
+      return;
+    }
+
+    final registrationBody = <String, Object?>{
+      'name': _nameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'phone': _mobileController.text.trim(),
+      'address': _addressController.text.trim(),
+      'password': _passwordController.text,
+      'confirm_password': _confirmPasswordController.text,
+      'user_type': userType,
+      'terms_accepted': context.read<RegisterProvider>().termsAccepted,
+      if (userType == 'AFFILIATE') 'partner_type': _selectedPartnerType,
+    };
+    final api = context.read<AppApi>();
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      await api.sendPreRegistrationEmailVerification(
+        email: _emailController.text.trim(),
+      );
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => OtpVerificationProvider(),
+            child: OtpVerificationView(
+              email: _emailController.text.trim(),
+              onVerified: () async {
+                await api.register(body: registrationBody);
+              },
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showError(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _showError('The server returned an invalid response.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -381,10 +455,50 @@ class _RegisterViewState extends State<RegisterView> {
                           onChanged: (role) {
                             if (role != null) {
                               context.read<ChooseAppProvider>().selectApp(role);
+                              if (role != ChooseAppProvider.partnerApp) {
+                                setState(() {
+                                  _selectedPartnerType = null;
+                                });
+                              }
                             }
                           },
                           validator: _validateRole,
                         ),
+                        if (chooseAppProvider.selectedApp ==
+                            ChooseAppProvider.partnerApp) ...[
+                          const SizedBox(height: 14),
+                          DropdownButtonFormField<String>(
+                            key: const Key('register-partner-type'),
+                            initialValue: _selectedPartnerType,
+                            isExpanded: true,
+                            dropdownColor: AppColors.navy,
+                            style: _fieldTextStyle,
+                            iconEnabledColor: AppColors.textMuted,
+                            decoration: _fieldDecoration(
+                              hintText: 'Partner Type',
+                              prefixIcon: Icons.business_center_outlined,
+                            ),
+                            items: _partnerTypes
+                                .map(
+                                  (type) => DropdownMenuItem(
+                                    value: type,
+                                    child: Text(type.replaceAll('_', ' ')),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (type) {
+                              setState(() {
+                                _selectedPartnerType = type;
+                              });
+                            },
+                            validator: (type) =>
+                                chooseAppProvider.selectedApp ==
+                                        ChooseAppProvider.partnerApp &&
+                                    type == null
+                                ? 'Select a partner type'
+                                : null,
+                          ),
+                        ],
                         const SizedBox(height: 26),
                         _sectionTitle('Terms & Conditions'),
                         FormField<bool>(
@@ -453,7 +567,7 @@ class _RegisterViewState extends State<RegisterView> {
                           key: const Key('register-submit'),
                           height: 46,
                           child: ElevatedButton(
-                            onPressed: _submit,
+                            onPressed: _isSubmitting ? null : _submit,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.accent,
                               foregroundColor: AppColors.white,
@@ -463,14 +577,23 @@ class _RegisterViewState extends State<RegisterView> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text('Create Account'),
-                                SizedBox(width: 8),
-                                Icon(Icons.arrow_forward, size: 19),
-                              ],
-                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.white,
+                                    ),
+                                  )
+                                : const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text('Create Account'),
+                                      SizedBox(width: 8),
+                                      Icon(Icons.arrow_forward, size: 19),
+                                    ],
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 18),

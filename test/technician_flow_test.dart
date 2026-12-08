@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:telegas/shared/network/app_api.dart';
+import 'package:telegas/shared/network/auth_session_provider.dart';
+import 'package:telegas/shared/network/login_response.dart';
 import 'package:telegas/views/initial_pages/choose_app/choose_app_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_view.dart';
@@ -14,9 +17,29 @@ import 'package:telegas/views/technician/notifications/technician_notifications_
 import 'package:telegas/views/technician/notifications/technician_notifications_view.dart';
 import 'package:telegas/views/technician/profile/technician_profile_view.dart';
 import 'package:telegas/views/technician/profile/technician_profile_provider.dart';
+import 'support/fake_api_client.dart';
 
 Widget _technicianApp() => MultiProvider(
   providers: [
+    Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+    ChangeNotifierProvider(
+      create: (_) => AuthSessionProvider()
+        ..save(
+          const LoginData(
+            accessToken: 'test-access-token',
+            tokenType: 'bearer',
+            user: LoginUser(
+              id: 1,
+              name: 'Test User',
+              email: 'technician@example.com',
+              phone: '+233200000000',
+              userType: 'TECHNICIAN',
+              status: 'ACTIVE',
+            ),
+            affiliateProfile: null,
+          ),
+        ),
+    ),
     ChangeNotifierProvider(create: (_) => TechnicianMenuProvider()),
     ChangeNotifierProvider(create: (_) => TechnicianJobsProvider()),
     ChangeNotifierProvider(create: (_) => TechnicianProfileProvider()),
@@ -102,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(TechnicianProfileView), findsOneWidget);
-    expect(find.text('Daniel K. Addo'), findsOneWidget);
+    expect(find.text('Test User').first, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -160,6 +183,8 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
           ChangeNotifierProvider.value(value: chooseApp),
           ChangeNotifierProvider(create: (_) => LoginProvider()),
         ],
@@ -181,9 +206,54 @@ void main() {
 
     expect(find.byType(TechnicianMenuView), findsOneWidget);
     expect(find.text('Technician Dashboard'), findsOneWidget);
+    expect(
+      tester
+          .element(find.byType(TechnicianMenuView))
+          .read<AuthSessionProvider>()
+          .accessToken,
+      'test-access-token',
+    );
   });
 
-  testWidgets('Technician profile locks contact fields and edits address', (
+  testWidgets('Login rejects an account that belongs to a different role', (
+    tester,
+  ) async {
+    final chooseApp = ChooseAppProvider()
+      ..selectApp(ChooseAppProvider.customerApp);
+    final session = AuthSessionProvider();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: chooseApp),
+          ChangeNotifierProvider(create: (_) => LoginProvider()),
+        ],
+        child: const MaterialApp(home: LoginView()),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'technician@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login-password')),
+      'ValidPass123',
+    );
+    await tester.ensureVisible(find.text('Log in securely'));
+    await tester.tap(find.text('Log in securely'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginView), findsOneWidget);
+    expect(
+      find.textContaining('This account belongs to Technician.'),
+      findsOneWidget,
+    );
+    expect(session.isAuthenticated, isFalse);
+  });
+
+  testWidgets('Technician profile loads and saves supported API fields', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -208,28 +278,36 @@ void main() {
       ),
     );
     expect(emailField.readOnly, isTrue);
-    expect(mobileField.readOnly, isTrue);
+    expect(mobileField.readOnly, isFalse);
 
     await tester.ensureVisible(
-      find.byKey(const Key('technician-profile-address')),
+      find.byKey(const Key('technician-profile-name')),
     );
     await tester.enterText(
-      find.byKey(const Key('technician-profile-address')),
-      'New address, Accra',
+      find.byKey(const Key('technician-profile-name')),
+      'Updated Technician',
+    );
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-profile-mobile')),
+    );
+    await tester.enterText(
+      find.byKey(const Key('technician-profile-mobile')),
+      '+233201111111',
     );
     await tester.pump();
 
     final profile = tester
         .element(find.byType(TechnicianMenuView))
         .read<TechnicianProfileProvider>();
-    expect(profile.address, 'New address, Accra');
+    expect(profile.name, 'Updated Technician');
+    expect(profile.mobileNumber, '+233201111111');
 
     await tester.ensureVisible(
       find.byKey(const Key('technician-profile-save')),
     );
     await tester.tap(find.byKey(const Key('technician-profile-save')));
-    await tester.pump();
-    expect(find.textContaining('Profile is valid'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(profile.name, 'Updated Technician');
   });
 
   testWidgets('Technician notifications filter and mark updates read', (

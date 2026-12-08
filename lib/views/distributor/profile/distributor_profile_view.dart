@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/network/profile_api_actions.dart';
 import 'distributor_profile_options_view.dart';
 import 'distributor_profile_provider.dart';
 
@@ -23,6 +24,12 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
   final _imagePicker = ImagePicker();
 
   @override
+  void initState() {
+    super.initState();
+    initializeAppProfile(context, context.read<DistributorProfileProvider>());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final profile = context.watch<DistributorProfileProvider>();
 
@@ -36,6 +43,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
             child: Form(
               key: _formKey,
               child: Column(
+                key: ValueKey(profile.revision),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
@@ -57,6 +65,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                     accountType: profile.accountType,
                     email: profile.email,
                     image: profile.profileImage,
+                    imageUrl: profile.avatarUrl,
                     initials: profile.initials,
                     onEditImage: _showImageSourceOptions,
                   ),
@@ -73,13 +82,26 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                   const Text('Personal Details', style: _sectionTitleStyle),
                   const SizedBox(height: 11),
                   _textField(
+                    key: const Key('distributor-profile-name'),
+                    initialValue: profile.name,
+                    label: 'Full Name',
+                    icon: Icons.person_outline,
+                    keyboardType: TextInputType.name,
+                    validator: (value) =>
+                        value == null || value.trim().length < 2
+                        ? 'Enter your name'
+                        : null,
+                    onChanged: profile.setName,
+                  ),
+                  _textField(
                     key: const Key('distributor-profile-email'),
                     initialValue: profile.email,
                     label: 'Email Address',
                     icon: Icons.mail_outline,
                     keyboardType: TextInputType.emailAddress,
                     validator: _validateEmail,
-                    onChanged: profile.setEmail,
+                    onChanged: (_) {},
+                    readOnly: true,
                   ),
                   _textField(
                     key: const Key('distributor-profile-mobile'),
@@ -94,24 +116,24 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                   _dateOfBirthField(profile),
                   const SizedBox(height: 10),
                   const Text('Address Details', style: _sectionTitleStyle),
+                  const Text(
+                    'Address changes are not supported by the profile API yet.',
+                    style: TextStyle(color: _muted, fontSize: 13),
+                  ),
                   const SizedBox(height: 11),
                   _locationDropdown(
                     key: const Key('distributor-profile-city'),
                     label: 'City',
                     value: profile.city,
                     items: DistributorProfileProvider.cities,
-                    onChanged: profile.setCity,
-                    validator: (value) =>
-                        value == null ? 'Select your city' : null,
+                    validator: (_) => null,
                   ),
                   _locationDropdown(
                     key: const Key('distributor-profile-region'),
                     label: 'State or Region',
                     value: profile.region,
                     items: DistributorProfileProvider.regions,
-                    onChanged: profile.setRegion,
-                    validator: (value) =>
-                        value == null ? 'Select your state or region' : null,
+                    validator: (_) => null,
                   ),
                   _textField(
                     key: const Key('distributor-profile-address'),
@@ -119,17 +141,16 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                     label: 'Address',
                     icon: Icons.location_on_outlined,
                     keyboardType: TextInputType.streetAddress,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter your address'
-                        : null,
-                    onChanged: profile.setAddress,
+                    validator: (_) => null,
+                    onChanged: (_) {},
+                    readOnly: true,
                   ),
                   const SizedBox(height: 4),
                   SizedBox(
                     height: 54,
                     child: FilledButton(
                       key: const Key('distributor-profile-save'),
-                      onPressed: _saveProfile,
+                      onPressed: profile.isSaving ? null : _saveProfile,
                       style: FilledButton.styleFrom(
                         backgroundColor: _orange,
                         foregroundColor: Colors.white,
@@ -137,9 +158,9 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Save Changes',
-                        style: TextStyle(
+                      child: Text(
+                        profile.isSaving ? 'Saving...' : 'Save Changes',
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -202,7 +223,10 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
       if (!mounted) {
         return;
       }
-      context.read<DistributorProfileProvider>().setProfileImage(imageBytes);
+      context.read<DistributorProfileProvider>().setProfileImage(
+        imageBytes,
+        fileName: pickedImage.name,
+      );
     } on PlatformException catch (error) {
       if (mounted) {
         _showMessage(
@@ -220,6 +244,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
     required TextInputType keyboardType,
     required FormFieldValidator<String> validator,
     required ValueChanged<String> onChanged,
+    bool readOnly = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -227,6 +252,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
         key: key,
         initialValue: initialValue,
         keyboardType: keyboardType,
+        readOnly: readOnly,
         style: const TextStyle(color: _ink, fontSize: 15),
         validator: validator,
         onChanged: onChanged,
@@ -246,12 +272,10 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
         iconEnabledColor: _muted,
         decoration: _fieldDecoration('Gender', Icons.transgender),
         items: [
-          for (final gender in DistributorProfileProvider.genders)
+          for (final gender in profile.genderOptions)
             DropdownMenuItem(value: gender, child: Text(gender)),
         ],
         onChanged: profile.setGender,
-        validator: (value) =>
-            value == null || value.isEmpty ? 'Select your gender' : null,
       ),
     );
   }
@@ -261,7 +285,6 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
     required String label,
     required String? value,
     required List<String> items,
-    required ValueChanged<String?> onChanged,
     required FormFieldValidator<String> validator,
   }) {
     return Container(
@@ -269,6 +292,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
       child: DropdownButtonFormField<String>(
         key: key,
         initialValue: value,
+        onChanged: null,
         isExpanded: true,
         style: const TextStyle(color: _ink, fontSize: 15),
         iconEnabledColor: _muted,
@@ -277,7 +301,6 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
           for (final item in items)
             DropdownMenuItem(value: item, child: Text(item)),
         ],
-        onChanged: onChanged,
         validator: validator,
       ),
     );
@@ -289,8 +312,6 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
       child: FormField<DateTime>(
         key: const Key('distributor-profile-date-of-birth'),
         initialValue: profile.dateOfBirth,
-        validator: (value) =>
-            value == null ? 'Select your date of birth' : null,
         builder: (field) => InkWell(
           onTap: () async {
             final today = DateTime.now();
@@ -357,13 +378,11 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
         ),
       );
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    _showMessage(
-      'Profile is valid. Saving will be available when account services are connected.',
-    );
+    await saveAppProfile(context, context.read<DistributorProfileProvider>());
   }
 
   Future<void> _confirmLogout() async {
@@ -441,6 +460,7 @@ class _ProfileSummary extends StatelessWidget {
     required this.accountType,
     required this.email,
     required this.image,
+    required this.imageUrl,
     required this.initials,
     required this.onEditImage,
   });
@@ -449,6 +469,7 @@ class _ProfileSummary extends StatelessWidget {
   final String accountType;
   final String email;
   final Uint8List? image;
+  final String? imageUrl;
   final String initials;
   final VoidCallback onEditImage;
 
@@ -471,8 +492,12 @@ class _ProfileSummary extends StatelessWidget {
                 CircleAvatar(
                   radius: 34,
                   backgroundColor: const Color(0xFFFFE9DF),
-                  backgroundImage: image == null ? null : MemoryImage(image!),
-                  child: image == null
+                  backgroundImage: image != null
+                      ? MemoryImage(image!)
+                      : imageUrl == null
+                      ? null
+                      : NetworkImage(imageUrl!),
+                  child: image == null && imageUrl == null
                       ? Text(
                           initials,
                           style: const TextStyle(

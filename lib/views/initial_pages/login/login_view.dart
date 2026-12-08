@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/network/api_exception.dart';
+import '../../../shared/network/app_api.dart';
+import '../../../shared/network/auth_session_provider.dart';
 import '../../../shared/theme/app_design.dart';
 import '../choose_app/choose_app_provider.dart';
 import '../../customer/menu/menu_view.dart';
@@ -30,6 +33,7 @@ class _LoginViewState extends State<LoginView> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -66,8 +70,8 @@ class _LoginViewState extends State<LoginView> {
     return null;
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) {
       return;
     }
 
@@ -78,7 +82,72 @@ class _LoginViewState extends State<LoginView> {
       return;
     }
 
-    // TODO: Replace this validated demo navigation with the authentication API response.
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final response = await context.read<AppApi>().login(
+        emailOrPhone: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      if (!mounted) {
+        return;
+      }
+
+      final accountApp = _appForUserType(response.data.user.userType);
+      if (accountApp == null) {
+        _showUnavailableMessage(
+          'This account has an unsupported role: ${response.data.user.userType}.',
+        );
+        return;
+      }
+      if (accountApp != selectedApp) {
+        _showUnavailableMessage(
+          'This account belongs to ${accountApp.trim()}. '
+          'Select that app and try again.',
+        );
+        return;
+      }
+
+      context.read<AuthSessionProvider>().save(response.data);
+      _openApp(accountApp);
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showUnavailableMessage(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _showUnavailableMessage(
+          'The server returned an invalid login response.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  String? _appForUserType(String userType) {
+    switch (userType.toUpperCase()) {
+      case 'CUSTOMER':
+        return ChooseAppProvider.customerApp;
+      case 'AFFILIATE':
+      case 'ESTATE_MANAGER':
+        return ChooseAppProvider.partnerApp;
+      case 'DISTRIBUTOR':
+        return ChooseAppProvider.distributorApp;
+      case 'TECHNICIAN':
+        return ChooseAppProvider.technicianApp;
+      default:
+        return null;
+    }
+  }
+
+  void _openApp(String selectedApp) {
     if (selectedApp == ChooseAppProvider.customerApp) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const MenuView()),
@@ -150,83 +219,98 @@ class _LoginViewState extends State<LoginView> {
 
   Future<void> _showForgotPasswordDialog() async {
     final resetFormKey = GlobalKey<FormState>();
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const Key('login-forgot-dialog'),
-        backgroundColor: AppColors.navy,
-        title: const Text(
-          'Reset your password',
-          style: TextStyle(
-            color: AppColors.white,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    try {
+      final submittedEmail = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const Key('login-forgot-dialog'),
+          backgroundColor: AppColors.navy,
+          title: const Text(
+            'Reset your password',
+            style: TextStyle(
+              color: AppColors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        content: Form(
-          key: resetFormKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Enter the email address linked to your TeleGas account. '
-                'If it is registered, password reset instructions can be sent '
-                'to that address.',
-                style: AppTypography.description,
-              ),
-              const SizedBox(height: 18),
-              TextFormField(
-                key: const Key('login-forgot-email'),
-                initialValue: _emailController.text.trim(),
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                style: _fieldTextStyle,
-                decoration: _fieldDecoration(
-                  hintText: 'Enter your email address',
-                  prefixIcon: Icons.mail_outline,
+          content: Form(
+            key: resetFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Enter the email address linked to your TeleGas account. '
+                  'If it is registered, password reset instructions can be sent '
+                  'to that address.',
+                  style: AppTypography.description,
                 ),
-                validator: _validateEmail,
+                const SizedBox(height: 18),
+                TextFormField(
+                  key: const Key('login-forgot-email'),
+                  controller: resetEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  style: _fieldTextStyle,
+                  decoration: _fieldDecoration(
+                    hintText: 'Enter your email address',
+                    prefixIcon: Icons.mail_outline,
+                  ),
+                  validator: _validateEmail,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              key: const Key('login-forgot-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.textMuted),
               ),
-            ],
-          ),
+            ),
+            FilledButton(
+              key: const Key('login-forgot-submit'),
+              onPressed: () {
+                if (!(resetFormKey.currentState?.validate() ?? false)) {
+                  return;
+                }
+                Navigator.of(
+                  dialogContext,
+                ).pop(resetEmailController.text.trim());
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.white,
+              ),
+              child: const Text('Submit'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            key: const Key('login-forgot-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-          FilledButton(
-            key: const Key('login-forgot-submit'),
-            onPressed: () {
-              if (!(resetFormKey.currentState?.validate() ?? false)) {
-                return;
-              }
-              Navigator.of(dialogContext).pop(true);
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.white,
-            ),
-            child: const Text('Submit'),
-          ),
-        ],
-      ),
-    );
+      );
 
-    if (!mounted || submitted != true) {
-      return;
+      if (!mounted || submittedEmail == null) {
+        return;
+      }
+
+      await context.read<AppApi>().forgotPassword(email: submittedEmail);
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showUnavailableMessage(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _showUnavailableMessage('The server returned an invalid response.');
+      }
+    } finally {
+      resetEmailController.dispose();
     }
-
-    _showUnavailableMessage(
-      'Password reset is not connected yet. No reset email was sent.',
-    );
   }
 
   @override
@@ -406,7 +490,9 @@ class _LoginViewState extends State<LoginView> {
                                       width: double.infinity,
                                       height: 46,
                                       child: ElevatedButton(
-                                        onPressed: _submit,
+                                        onPressed: _isSubmitting
+                                            ? null
+                                            : _submit,
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.accent,
                                           foregroundColor: AppColors.white,
@@ -416,15 +502,28 @@ class _LoginViewState extends State<LoginView> {
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                        child: const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Text('Log in securely'),
-                                            SizedBox(width: 8),
-                                            Icon(Icons.arrow_forward, size: 19),
-                                          ],
-                                        ),
+                                        child: _isSubmitting
+                                            ? const SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: AppColors.white,
+                                                    ),
+                                              )
+                                            : const Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text('Log in securely'),
+                                                  SizedBox(width: 8),
+                                                  Icon(
+                                                    Icons.arrow_forward,
+                                                    size: 19,
+                                                  ),
+                                                ],
+                                              ),
                                       ),
                                     ),
                                     const SizedBox(height: 20),

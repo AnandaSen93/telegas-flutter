@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/network/api_exception.dart';
+import '../../../shared/network/app_api.dart';
 import '../../../shared/theme/app_design.dart';
 import 'email_verified_view.dart';
 import 'otp_verification_provider.dart';
 
 class OtpVerificationView extends StatefulWidget {
-  const OtpVerificationView({required this.email, super.key});
+  const OtpVerificationView({required this.email, this.onVerified, super.key});
 
   final String email;
+  final Future<void> Function()? onVerified;
 
   @override
   State<OtpVerificationView> createState() => _OtpVerificationViewState();
@@ -18,6 +21,8 @@ class OtpVerificationView extends StatefulWidget {
 class _OtpVerificationViewState extends State<OtpVerificationView> {
   final _formKey = GlobalKey<FormState>();
   final _otpController = TextEditingController();
+  bool _isVerifying = false;
+  bool _isResending = false;
 
   @override
   void dispose() {
@@ -35,26 +40,46 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
     return null;
   }
 
-  void _verify(OtpVerificationProvider provider) {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _verify(OtpVerificationProvider provider) async {
+    if (_isVerifying || !_formKey.currentState!.validate()) {
       return;
     }
 
-    switch (provider.verifyCode(_otpController.text)) {
-      case OtpVerificationResult.verified:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const EmailVerifiedView()),
-        );
+    if (provider.isExpired) {
+      _setError('This code has expired. Request a new code.');
+      return;
+    }
+
+    setState(() {
+      _isVerifying = true;
+      _verificationError = null;
+    });
+    try {
+      await context.read<AppApi>().verifyPreRegistrationEmail(
+        email: widget.email,
+        otp: _otpController.text,
+      );
+      await widget.onVerified?.call();
+      if (!mounted) {
         return;
-      case OtpVerificationResult.invalidFormat:
-        _formKey.currentState!.validate();
-        return;
-      case OtpVerificationResult.incorrect:
-        _setError('That code is incorrect. Check it and try again.');
-        return;
-      case OtpVerificationResult.expired:
-        _setError('This code has expired. Request a new code.');
-        return;
+      }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const EmailVerifiedView()),
+      );
+    } on ApiException catch (error) {
+      if (mounted) {
+        _setError(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _setError('The server returned an invalid response.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isVerifying = false;
+        });
+      }
     }
   }
 
@@ -66,15 +91,39 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
 
   String? _verificationError;
 
-  void _resend(OtpVerificationProvider provider) {
-    provider.resendCode();
-    _otpController.clear();
+  Future<void> _resend(OtpVerificationProvider provider) async {
+    if (_isResending) {
+      return;
+    }
+
     setState(() {
+      _isResending = true;
       _verificationError = null;
     });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Demo code resent: 123456')));
+    try {
+      await context.read<AppApi>().resendPreRegistrationEmailVerification(
+        email: widget.email,
+      );
+      if (!mounted) {
+        return;
+      }
+      provider.resendCode();
+      _otpController.clear();
+    } on ApiException catch (error) {
+      if (mounted) {
+        _setError(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _setError('The server returned an invalid response.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isResending = false;
+        });
+      }
+    }
   }
 
   @override
@@ -305,14 +354,6 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Center(
-                              child: Text(
-                                'Demo code: ${OtpVerificationProvider.demoCode}',
-                                style: AppTypography.footer.copyWith(
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -337,7 +378,9 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                             width: double.infinity,
                             height: 46,
                             child: ElevatedButton(
-                              onPressed: () => _verify(provider),
+                              onPressed: _isVerifying
+                                  ? null
+                                  : () => _verify(provider),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.accent,
                                 foregroundColor: AppColors.white,
@@ -347,14 +390,24 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('Verify email'),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.arrow_forward, size: 19),
-                                ],
-                              ),
+                              child: _isVerifying
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.white,
+                                      ),
+                                    )
+                                  : const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text('Verify email'),
+                                        SizedBox(width: 8),
+                                        Icon(Icons.arrow_forward, size: 19),
+                                      ],
+                                    ),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -366,7 +419,9 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                                 style: AppTypography.footer,
                               ),
                               TextButton(
-                                onPressed: () => _resend(provider),
+                                onPressed: _isResending
+                                    ? null
+                                    : () => _resend(provider),
                                 style: TextButton.styleFrom(
                                   foregroundColor: AppColors.accent,
                                   padding: EdgeInsets.zero,

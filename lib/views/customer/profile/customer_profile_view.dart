@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../shared/network/profile_api_actions.dart';
 import '../../../shared/theme/app_design.dart';
 import 'customer_address_fields.dart';
 import 'customer_profile_provider.dart';
@@ -19,6 +20,12 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
   final _imagePicker = ImagePicker();
 
   @override
+  void initState() {
+    super.initState();
+    initializeAppProfile(context, context.read<CustomerProfileProvider>());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<CustomerProfileProvider>();
 
@@ -32,6 +39,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
           child: Form(
             key: _formKey,
             child: Column(
+              key: ValueKey(provider.revision),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
@@ -49,7 +57,10 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                 ),
                 const SizedBox(height: 26),
                 _ProfileSummary(
+                  name: provider.name,
+                  email: provider.email,
                   image: provider.profileImage,
+                  imageUrl: provider.avatarUrl,
                   onEdit: () => _showImageSourceOptions(provider),
                 ),
                 const SizedBox(height: 34),
@@ -65,13 +76,25 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                 const Text('Personal Details', style: _sectionTitleStyle),
                 const SizedBox(height: 14),
                 _textField(
+                  key: const Key('profile-name'),
+                  initialValue: provider.name,
+                  hint: 'Full Name',
+                  icon: Icons.person_outline,
+                  keyboardType: TextInputType.name,
+                  validator: (value) => value == null || value.trim().length < 2
+                      ? 'Enter your name'
+                      : null,
+                  onChanged: provider.setName,
+                ),
+                _textField(
                   key: const Key('profile-email'),
                   initialValue: provider.email,
                   hint: 'Email Address',
                   icon: Icons.mail_outline,
                   keyboardType: TextInputType.emailAddress,
                   validator: _validateEmail,
-                  onChanged: provider.setEmail,
+                  onChanged: (_) {},
+                  readOnly: true,
                 ),
                 _textField(
                   key: const Key('profile-mobile'),
@@ -86,6 +109,10 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                 _dateOfBirthField(provider),
                 const SizedBox(height: 24),
                 const Text('Address Details', style: _sectionTitleStyle),
+                const Text(
+                  'Address changes are not supported by the profile API yet.',
+                  style: AppTypography.description,
+                ),
                 const SizedBox(height: 14),
                 CustomerAddressFields(
                   keyPrefix: 'profile',
@@ -95,13 +122,14 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                   onCityChanged: provider.setCity,
                   onRegionChanged: provider.setRegion,
                   onAddressChanged: provider.setAddress,
+                  readOnly: true,
                 ),
                 const SizedBox(height: 18),
                 SizedBox(
                   height: 58,
                   child: FilledButton(
                     key: const Key('profile-save'),
-                    onPressed: _saveProfile,
+                    onPressed: provider.isSaving ? null : _saveProfile,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.accent,
                       foregroundColor: AppColors.white,
@@ -109,12 +137,12 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                         borderRadius: BorderRadius.zero,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Save Changes',
-                          style: TextStyle(
+                          provider.isSaving ? 'Saving...' : 'Save Changes',
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -190,7 +218,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
       if (!mounted) {
         return;
       }
-      provider.setProfileImage(imageBytes);
+      provider.setProfileImage(imageBytes, fileName: pickedImage.name);
     } on PlatformException catch (error) {
       if (!mounted) {
         return;
@@ -209,6 +237,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
     required TextInputType keyboardType,
     required FormFieldValidator<String> validator,
     required ValueChanged<String> onChanged,
+    bool readOnly = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -217,6 +246,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
         key: key,
         initialValue: initialValue,
         keyboardType: keyboardType,
+        readOnly: readOnly,
         style: const TextStyle(color: AppColors.white, fontSize: 16),
         validator: validator,
         onChanged: onChanged,
@@ -260,12 +290,10 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
           ),
         ),
         items: [
-          for (final gender in CustomerProfileProvider.genders)
+          for (final gender in provider.genderOptions)
             DropdownMenuItem(value: gender, child: Text(gender)),
         ],
         onChanged: provider.setGender,
-        validator: (value) =>
-            value == null || value.isEmpty ? 'Select your gender' : null,
       ),
     );
   }
@@ -277,8 +305,6 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
       child: FormField<DateTime>(
         key: const Key('profile-date-of-birth'),
         initialValue: provider.dateOfBirth,
-        validator: (value) =>
-            value == null ? 'Select your date of birth' : null,
         builder: (field) => InkWell(
           onTap: () async {
             final today = DateTime.now();
@@ -347,14 +373,11 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
         ),
       );
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-
-    _showMessage(
-      'Profile is valid. Saving will be available when account services are connected.',
-    );
+    await saveAppProfile(context, context.read<CustomerProfileProvider>());
   }
 
   Future<void> _confirmLogout() async {
@@ -448,9 +471,18 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
 }
 
 class _ProfileSummary extends StatelessWidget {
-  const _ProfileSummary({required this.image, required this.onEdit});
+  const _ProfileSummary({
+    required this.name,
+    required this.email,
+    required this.image,
+    required this.imageUrl,
+    required this.onEdit,
+  });
 
+  final String name;
+  final String email;
   final Uint8List? image;
+  final String? imageUrl;
   final VoidCallback onEdit;
 
   @override
@@ -468,17 +500,29 @@ class _ProfileSummary extends StatelessWidget {
                 height: 118,
                 color: AppColors.white,
                 alignment: Alignment.center,
-                child: image == null
-                    ? const Icon(
-                        Icons.person_outline,
-                        color: AppColors.mediumBlue,
-                        size: 84,
-                      )
-                    : Image.memory(
+                child: image != null
+                    ? Image.memory(
                         image!,
                         fit: BoxFit.cover,
                         width: 112,
                         height: 118,
+                      )
+                    : imageUrl != null
+                    ? Image.network(
+                        imageUrl!,
+                        fit: BoxFit.cover,
+                        width: 112,
+                        height: 118,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.person_outline,
+                          color: AppColors.mediumBlue,
+                          size: 84,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.person_outline,
+                        color: AppColors.mediumBlue,
+                        size: 84,
                       ),
               ),
               Positioned(
@@ -506,13 +550,13 @@ class _ProfileSummary extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 16),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Jenny Mensah',
-                style: TextStyle(
+                name,
+                style: const TextStyle(
                   color: AppColors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
@@ -520,8 +564,11 @@ class _ProfileSummary extends StatelessWidget {
               ),
               SizedBox(height: 4),
               Text(
-                'jennymensah@gmail.com',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                email,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                ),
               ),
             ],
           ),

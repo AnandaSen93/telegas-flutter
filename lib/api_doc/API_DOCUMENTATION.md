@@ -14,6 +14,10 @@
 
 **Base URL note:** The supplied OpenAPI JSON does not define a `servers` entry. The host above is taken from the Swagger documentation URL provided (`https://mopeka.wgi-it.com`) and should be confirmed with the API owner before production use.
 
+> Full Flutter page-wise API implementation requirements are documented in
+> [FULL_PROJECT_API_REQUIREMENTS.md](./FULL_PROJECT_API_REQUIREMENTS.md).
+> Proposed routes are explicitly marked there and are not present in the supplied OpenAPI specification.
+
 ## 2. Authentication
 
 The specification defines an HTTP Bearer security scheme. Endpoints marked as requiring authentication should be called with:

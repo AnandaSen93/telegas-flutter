@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'shared/network/api_client.dart';
+import 'shared/network/app_api.dart';
+import 'shared/network/auth_session_provider.dart';
 import 'shared/theme/app_design.dart';
 import 'views/customer/home/customer_home_provider.dart';
 import 'views/customer/menu/menu_provider.dart';
@@ -21,17 +24,38 @@ import 'views/initial_pages/register/register_view.dart';
 import 'views/initial_pages/splash/app_flow_provider.dart';
 import 'views/initial_pages/splash/splash_view.dart';
 
+final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 void main() {
   runApp(const MyApp());
 }
 
+void _showApiMessage(String message) {
+  final messenger = _scaffoldMessengerKey.currentState;
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.apiClient});
+
+  final ApiClient? apiClient;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<ApiClient>(
+          create: (_) =>
+              apiClient ?? ApiClient(onSuccessMessage: _showApiMessage),
+          dispose: (_, client) => client.close(),
+        ),
+        Provider<AppApi>(
+          create: (context) => AppApi(context.read<ApiClient>()),
+        ),
+        ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
         ChangeNotifierProvider(create: (_) => AppFlowProvider()),
         ChangeNotifierProvider(create: (_) => OnboardingProvider()),
         ChangeNotifierProvider(create: (_) => ChooseAppProvider()),
@@ -45,6 +69,7 @@ class MyApp extends StatelessWidget {
         Provider(create: (_) => const OthersProvider()),
       ],
       child: MaterialApp(
+        scaffoldMessengerKey: _scaffoldMessengerKey,
         title: 'Telegas',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(fontFamily: AppTypography.bodyFontFamily),

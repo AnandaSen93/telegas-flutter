@@ -13,6 +13,7 @@ class CustomerAddressFields extends StatelessWidget {
     required this.onCityChanged,
     required this.onRegionChanged,
     required this.onAddressChanged,
+    this.readOnly = false,
   });
 
   final String keyPrefix;
@@ -22,7 +23,7 @@ class CustomerAddressFields extends StatelessWidget {
   final ValueChanged<String?> onCityChanged;
   final ValueChanged<String?> onRegionChanged;
   final ValueChanged<String> onAddressChanged;
-
+  final bool readOnly;
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -32,17 +33,22 @@ class CustomerAddressFields extends StatelessWidget {
           hint: 'City',
           value: city,
           options: CustomerProfileProvider.cities,
-          validator: (value) => value == null ? 'Select your city' : null,
+          validator: readOnly
+              ? (_) => null
+              : (value) => value == null ? 'Select your city' : null,
           onChanged: onCityChanged,
+          readOnly: readOnly,
         ),
         _dropdownField(
           key: Key('$keyPrefix-region'),
           hint: 'State',
           value: region,
           options: CustomerProfileProvider.regions,
-          validator: (value) =>
-              value == null ? 'Select your state or region' : null,
+          validator: readOnly
+              ? (_) => null
+              : (value) => value == null ? 'Select your state or region' : null,
           onChanged: onRegionChanged,
+          readOnly: readOnly,
         ),
         Container(
           margin: const EdgeInsets.only(bottom: 14),
@@ -51,10 +57,13 @@ class CustomerAddressFields extends StatelessWidget {
             key: Key('$keyPrefix-address'),
             initialValue: address,
             keyboardType: TextInputType.streetAddress,
+            readOnly: readOnly,
             style: const TextStyle(color: AppColors.white, fontSize: 16),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Enter your address'
-                : null,
+            validator: readOnly
+                ? null
+                : (value) => value == null || value.trim().isEmpty
+                      ? 'Enter your address'
+                      : null,
             onChanged: onAddressChanged,
             decoration: _fieldDecoration('Address', Icons.location_on_outlined),
           ),
@@ -70,6 +79,7 @@ class CustomerAddressFields extends StatelessWidget {
     required List<String> options,
     required FormFieldValidator<String> validator,
     required ValueChanged<String?> onChanged,
+    required bool readOnly,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -86,7 +96,7 @@ class CustomerAddressFields extends StatelessWidget {
         ),
         style: const TextStyle(color: AppColors.white, fontSize: 16),
         validator: validator,
-        onChanged: onChanged,
+        onChanged: readOnly ? null : onChanged,
         decoration: _fieldDecoration(hint, Icons.location_on_outlined),
         items: [
           for (final option in options)

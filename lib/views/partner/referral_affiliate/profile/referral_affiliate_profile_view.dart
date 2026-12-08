@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/network/profile_api_actions.dart';
 import 'referral_affiliate_profile_provider.dart';
 import 'referral_affiliate_profile_options_view.dart';
 
@@ -25,6 +26,15 @@ class _ReferralAffiliateProfileViewState
   final _imagePicker = ImagePicker();
 
   @override
+  void initState() {
+    super.initState();
+    initializeAppProfile(
+      context,
+      context.read<ReferralAffiliateProfileProvider>(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final profile = context.watch<ReferralAffiliateProfileProvider>();
 
@@ -37,6 +47,7 @@ class _ReferralAffiliateProfileViewState
             child: Form(
               key: _formKey,
               child: Column(
+                key: ValueKey(profile.revision),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
@@ -59,6 +70,8 @@ class _ReferralAffiliateProfileViewState
                     referralCode: profile.referralCode,
                     email: profile.email,
                     image: profile.profileImage,
+                    imageUrl: profile.avatarUrl,
+                    initials: profile.initials,
                     onEditImage: _showImageSourceOptions,
                   ),
                   const SizedBox(height: 26),
@@ -74,13 +87,26 @@ class _ReferralAffiliateProfileViewState
                   const Text('Personal Details', style: _sectionTitleStyle),
                   const SizedBox(height: 12),
                   _textField(
+                    key: const Key('affiliate-profile-name'),
+                    initialValue: profile.name,
+                    label: 'Full Name',
+                    icon: Icons.person_outline,
+                    keyboardType: TextInputType.name,
+                    validator: (value) =>
+                        value == null || value.trim().length < 2
+                        ? 'Enter your name'
+                        : null,
+                    onChanged: profile.setName,
+                  ),
+                  _textField(
                     key: const Key('affiliate-profile-email'),
                     initialValue: profile.email,
                     label: 'Email Address',
                     icon: Icons.mail_outline,
                     keyboardType: TextInputType.emailAddress,
                     validator: _validateEmail,
-                    onChanged: profile.setEmail,
+                    onChanged: (_) {},
+                    readOnly: true,
                   ),
                   _textField(
                     key: const Key('affiliate-profile-mobile'),
@@ -95,24 +121,24 @@ class _ReferralAffiliateProfileViewState
                   _dateOfBirthField(profile),
                   const SizedBox(height: 12),
                   const Text('Address Details', style: _sectionTitleStyle),
+                  const Text(
+                    'Address changes are not supported by the profile API yet.',
+                    style: TextStyle(color: _muted, fontSize: 13),
+                  ),
                   const SizedBox(height: 12),
                   _locationDropdown(
                     key: const Key('affiliate-profile-city'),
                     label: 'City',
                     value: profile.city,
                     items: ReferralAffiliateProfileProvider.cities,
-                    onChanged: profile.setCity,
-                    validator: (value) =>
-                        value == null ? 'Select your city' : null,
+                    validator: (_) => null,
                   ),
                   _locationDropdown(
                     key: const Key('affiliate-profile-region'),
                     label: 'State or Region',
                     value: profile.region,
                     items: ReferralAffiliateProfileProvider.regions,
-                    onChanged: profile.setRegion,
-                    validator: (value) =>
-                        value == null ? 'Select your state or region' : null,
+                    validator: (_) => null,
                   ),
                   _textField(
                     key: const Key('affiliate-profile-address'),
@@ -120,17 +146,16 @@ class _ReferralAffiliateProfileViewState
                     label: 'Address',
                     icon: Icons.location_on_outlined,
                     keyboardType: TextInputType.streetAddress,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter your address'
-                        : null,
-                    onChanged: profile.setAddress,
+                    validator: (_) => null,
+                    onChanged: (_) {},
+                    readOnly: true,
                   ),
                   const SizedBox(height: 4),
                   SizedBox(
                     height: 54,
                     child: FilledButton(
                       key: const Key('affiliate-profile-save'),
-                      onPressed: _saveProfile,
+                      onPressed: profile.isSaving ? null : _saveProfile,
                       style: FilledButton.styleFrom(
                         backgroundColor: _blue,
                         foregroundColor: Colors.white,
@@ -138,9 +163,9 @@ class _ReferralAffiliateProfileViewState
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Save Changes',
-                        style: TextStyle(
+                      child: Text(
+                        profile.isSaving ? 'Saving...' : 'Save Changes',
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -205,6 +230,7 @@ class _ReferralAffiliateProfileViewState
       }
       context.read<ReferralAffiliateProfileProvider>().setProfileImage(
         imageBytes,
+        fileName: pickedImage.name,
       );
     } on PlatformException catch (error) {
       if (mounted) {
@@ -223,6 +249,7 @@ class _ReferralAffiliateProfileViewState
     required TextInputType keyboardType,
     required FormFieldValidator<String> validator,
     required ValueChanged<String> onChanged,
+    bool readOnly = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -230,6 +257,7 @@ class _ReferralAffiliateProfileViewState
         key: key,
         initialValue: initialValue,
         keyboardType: keyboardType,
+        readOnly: readOnly,
         style: const TextStyle(color: _ink, fontSize: 15),
         validator: validator,
         onChanged: onChanged,
@@ -249,12 +277,10 @@ class _ReferralAffiliateProfileViewState
         iconEnabledColor: _muted,
         decoration: _fieldDecoration('Gender', Icons.transgender),
         items: [
-          for (final gender in ReferralAffiliateProfileProvider.genders)
+          for (final gender in profile.genderOptions)
             DropdownMenuItem(value: gender, child: Text(gender)),
         ],
         onChanged: profile.setGender,
-        validator: (value) =>
-            value == null || value.isEmpty ? 'Select your gender' : null,
       ),
     );
   }
@@ -264,7 +290,6 @@ class _ReferralAffiliateProfileViewState
     required String label,
     required String? value,
     required List<String> items,
-    required ValueChanged<String?> onChanged,
     required FormFieldValidator<String> validator,
   }) {
     return Container(
@@ -272,6 +297,7 @@ class _ReferralAffiliateProfileViewState
       child: DropdownButtonFormField<String>(
         key: key,
         initialValue: value,
+        onChanged: null,
         isExpanded: true,
         style: const TextStyle(color: _ink, fontSize: 15),
         iconEnabledColor: _muted,
@@ -280,7 +306,6 @@ class _ReferralAffiliateProfileViewState
           for (final item in items)
             DropdownMenuItem(value: item, child: Text(item)),
         ],
-        onChanged: onChanged,
         validator: validator,
       ),
     );
@@ -292,8 +317,6 @@ class _ReferralAffiliateProfileViewState
       child: FormField<DateTime>(
         key: const Key('affiliate-profile-date-of-birth'),
         initialValue: profile.dateOfBirth,
-        validator: (value) =>
-            value == null ? 'Select your date of birth' : null,
         builder: (field) => InkWell(
           onTap: () async {
             final today = DateTime.now();
@@ -360,12 +383,13 @@ class _ReferralAffiliateProfileViewState
         ),
       );
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    _showMessage(
-      'Profile is valid. Saving will be available when account services are connected.',
+    await saveAppProfile(
+      context,
+      context.read<ReferralAffiliateProfileProvider>(),
     );
   }
 
@@ -445,6 +469,8 @@ class _ProfileSummary extends StatelessWidget {
     required this.referralCode,
     required this.email,
     required this.image,
+    required this.imageUrl,
+    required this.initials,
     required this.onEditImage,
   });
 
@@ -453,6 +479,8 @@ class _ProfileSummary extends StatelessWidget {
   final String referralCode;
   final String email;
   final Uint8List? image;
+  final String? imageUrl;
+  final String initials;
   final VoidCallback onEditImage;
 
   @override
@@ -476,13 +504,15 @@ class _ProfileSummary extends StatelessWidget {
                     CircleAvatar(
                       radius: 34,
                       backgroundColor: const Color(0xFFEAF4FC),
-                      backgroundImage: image == null
+                      backgroundImage: image != null
+                          ? MemoryImage(image!)
+                          : imageUrl == null
                           ? null
-                          : MemoryImage(image!),
-                      child: image == null
-                          ? const Text(
-                              'JM',
-                              style: TextStyle(
+                          : NetworkImage(imageUrl!),
+                      child: image == null && imageUrl == null
+                          ? Text(
+                              initials,
+                              style: const TextStyle(
                                 color: Color(0xFF0690D1),
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,

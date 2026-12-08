@@ -76,7 +76,7 @@ class EmailVerifiedView extends StatelessWidget {
                       ),
                       SizedBox(height: 8),
                       Text(
-                        'Your email address has been verified successfully.',
+                        'Your email is verified and your account has been created.',
                         textAlign: TextAlign.center,
                         style: AppTypography.description,
                       ),

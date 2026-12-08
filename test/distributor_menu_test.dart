@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:telegas/shared/network/app_api.dart';
+import 'package:telegas/shared/network/auth_session_provider.dart';
+import 'package:telegas/shared/network/login_response.dart';
 import 'package:telegas/views/distributor/menu/distributor_menu_provider.dart';
 import 'package:telegas/views/distributor/menu/distributor_menu_view.dart';
 import 'package:telegas/views/distributor/notifications/distributor_notifications_provider.dart';
@@ -15,24 +18,42 @@ import 'package:telegas/views/distributor/technicians/distributor_add_technician
 import 'package:telegas/views/initial_pages/choose_app/choose_app_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_view.dart';
+import 'support/fake_api_client.dart';
 
 void main() {
   testWidgets('Distributor menu matches the requested navigation design', (
     tester,
   ) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => DistributorMenuProvider(),
-        child: ChangeNotifierProvider(
-          create: (_) => DistributorOrdersProvider(),
-          child: ChangeNotifierProvider(
-            create: (_) => DistributorProfileProvider(),
-            child: ChangeNotifierProvider(
-              create: (_) => DistributorNotificationsProvider(),
-              child: const MaterialApp(home: DistributorMenuView()),
-            ),
+      MultiProvider(
+        providers: [
+          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          ChangeNotifierProvider(
+            create: (_) => AuthSessionProvider()
+              ..save(
+                const LoginData(
+                  accessToken: 'test-access-token',
+                  tokenType: 'bearer',
+                  user: LoginUser(
+                    id: 2,
+                    name: 'Test Distributor',
+                    email: 'distributor@example.com',
+                    phone: '+233200000000',
+                    userType: 'DISTRIBUTOR',
+                    status: 'ACTIVE',
+                  ),
+                  affiliateProfile: null,
+                ),
+              ),
           ),
-        ),
+          ChangeNotifierProvider(create: (_) => DistributorMenuProvider()),
+          ChangeNotifierProvider(create: (_) => DistributorOrdersProvider()),
+          ChangeNotifierProvider(create: (_) => DistributorProfileProvider()),
+          ChangeNotifierProvider(
+            create: (_) => DistributorNotificationsProvider(),
+          ),
+        ],
+        child: const MaterialApp(home: DistributorMenuView()),
       ),
     );
 
@@ -184,15 +205,34 @@ void main() {
     'Distributor profile notifications option opens notification page',
     (tester) async {
       await tester.pumpWidget(
-        ChangeNotifierProvider(
-          create: (_) => DistributorMenuProvider(),
-          child: ChangeNotifierProvider(
-            create: (_) => DistributorProfileProvider(),
-            child: ChangeNotifierProvider(
-              create: (_) => DistributorNotificationsProvider(),
-              child: const MaterialApp(home: DistributorMenuView()),
+        MultiProvider(
+          providers: [
+            Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+            ChangeNotifierProvider(
+              create: (_) => AuthSessionProvider()
+                ..save(
+                  const LoginData(
+                    accessToken: 'test-access-token',
+                    tokenType: 'bearer',
+                    user: LoginUser(
+                      id: 2,
+                      name: 'Test Distributor',
+                      email: 'distributor@example.com',
+                      phone: '+233200000000',
+                      userType: 'DISTRIBUTOR',
+                      status: 'ACTIVE',
+                    ),
+                    affiliateProfile: null,
+                  ),
+                ),
             ),
-          ),
+            ChangeNotifierProvider(create: (_) => DistributorMenuProvider()),
+            ChangeNotifierProvider(create: (_) => DistributorProfileProvider()),
+            ChangeNotifierProvider(
+              create: (_) => DistributorNotificationsProvider(),
+            ),
+          ],
+          child: const MaterialApp(home: DistributorMenuView()),
         ),
       );
 
@@ -432,6 +472,8 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
           ChangeNotifierProvider.value(value: chooseApp),
           ChangeNotifierProvider(create: (_) => LoginProvider()),
         ],
