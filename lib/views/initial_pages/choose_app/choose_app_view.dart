@@ -13,15 +13,15 @@ class ChooseAppView extends StatelessWidget {
     _WorkspaceOption(
       name: ChooseAppProvider.customerApp,
       description: 'Utilities, packages and refills',
-      iconAsset: 'assets/images/customer_profile.png',
-      iconHeight: 20,
+      icon: Icons.person_outline,
+      iconColor: AppColors.blue,
       iconBackground: Color(0xFF9AD9FF),
     ),
     _WorkspaceOption(
       name: ChooseAppProvider.partnerApp,
       description: 'Referrals, earnings and estates',
-      iconAsset: 'assets/images/partner_affilliate.png',
-      iconHeight: 21,
+      icon: Icons.handshake_outlined,
+      iconColor: AppColors.mediumBlue,
       iconBackground: Color(0xFFF1F6FC),
     ),
     _WorkspaceOption(
@@ -34,15 +34,15 @@ class ChooseAppView extends StatelessWidget {
     _WorkspaceOption(
       name: ChooseAppProvider.distributorApp,
       description: 'Orders, dispatch and your team',
-      iconAsset: 'assets/images/distributor.png',
-      iconHeight: 18,
+      icon: Icons.local_shipping_outlined,
+      iconColor: Color(0xFFF86118),
       iconBackground: Color(0xFFFFE9DF),
     ),
     _WorkspaceOption(
       name: ChooseAppProvider.technicianApp,
       description: 'Assigned jobs and field service',
-      iconAsset: 'assets/images/technician.png',
-      iconHeight: 28,
+      icon: Icons.engineering_outlined,
+      iconColor: AppColors.teal,
       iconBackground: Color(0xFFC9F7EE),
     ),
   ];
@@ -238,13 +238,7 @@ class _WorkspaceCard extends StatelessWidget {
                   color: option.iconBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Center(
-                  child: Image.asset(
-                    option.iconAsset,
-                    height: option.iconHeight,
-                    fit: BoxFit.contain,
-                  ),
-                ),
+                child: Icon(option.icon, color: option.iconColor, size: 27),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -286,14 +280,14 @@ class _WorkspaceOption {
   const _WorkspaceOption({
     required this.name,
     required this.description,
-    required this.iconAsset,
-    required this.iconHeight,
+    required this.icon,
+    required this.iconColor,
     required this.iconBackground,
   });
 
   final String name;
   final String description;
-  final String iconAsset;
-  final double iconHeight;
+  final IconData icon;
+  final Color iconColor;
   final Color iconBackground;
 }

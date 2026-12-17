@@ -45,7 +45,6 @@ class TechnicianPageHeader extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: TechnicianColors.ink,
-                    fontFamily: AppTypography.headingFontFamily,
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
@@ -159,7 +158,6 @@ class TechnicianSectionBanner extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTypography.headingFontFamily,
               color: Colors.white,
-              fontFamily: AppTypography.headingFontFamily,
               fontSize: 20,
               fontWeight: FontWeight.w600,
             ),

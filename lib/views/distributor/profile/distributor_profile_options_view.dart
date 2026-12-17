@@ -99,7 +99,6 @@ class DistributorProfileOptionsView extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: _ink,
-                  fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
@@ -162,7 +161,6 @@ class DistributorProfileOptionsView extends StatelessWidget {
           style: TextStyle(
             fontFamily: AppTypography.headingFontFamily,
             color: _ink,
-            fontFamily: AppTypography.headingFontFamily,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -407,7 +405,6 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: _ink,
-                  fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),

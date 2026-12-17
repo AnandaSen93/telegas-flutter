@@ -82,8 +82,11 @@ class MenuView extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-
-                            Icon(tab.icon, color: color, size: 23),
+                            ImageIcon(
+                              AssetImage(tab.iconAsset),
+                              color: color,
+                              size: 23,
+                            ),
                             const SizedBox(height: 3),
                             Text(
                               tab.label,

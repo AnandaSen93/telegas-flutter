@@ -44,7 +44,6 @@ class DistributorNotificationsView extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: _ink,
-                        fontFamily: AppTypography.headingFontFamily,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),

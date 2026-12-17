@@ -82,7 +82,6 @@ class PartnerLandingView extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: Color(0xFF233449),
-                        fontFamily: AppTypography.headingFontFamily,
                         fontSize: 26,
                         height: 1.12,
                         fontWeight: FontWeight.w700,
