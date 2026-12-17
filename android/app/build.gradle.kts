@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.telegas"
+    namespace = "com.example.telegas"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

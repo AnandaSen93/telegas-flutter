@@ -26,7 +26,8 @@ class OthersView extends StatelessWidget {
                 'Others',
                 style: TextStyle(
                   color: AppColors.white,
-                  fontSize: 32,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 28,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -164,8 +165,9 @@ class OthersView extends StatelessWidget {
           'Delete account?',
           style: TextStyle(
             color: AppColors.white,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
@@ -448,6 +450,8 @@ class _OthersMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final imageAsset = item.imageAsset;
+
     return Material(
       color: AppColors.mediumBlue,
       child: InkWell(
@@ -463,7 +467,20 @@ class _OthersMenuTile extends StatelessWidget {
                   width: 52,
                   height: 52,
                   color: AppColors.white,
-                  child: Icon(item.icon, color: AppColors.brightBlue, size: 25),
+                  child: imageAsset == null
+                      ? Icon(item.icon, color: AppColors.brightBlue, size: 25)
+                      : Padding(
+                          padding: const EdgeInsets.all(15),
+                          child: Image.asset(
+                            imageAsset,
+                            key: Key(
+                              'others-image-${item.title.toLowerCase().replaceAll(' ', '-')}',
+                            ),
+                            width: 25,
+                            height: 25,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

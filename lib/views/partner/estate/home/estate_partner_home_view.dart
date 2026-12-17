@@ -8,6 +8,8 @@ import '../profile/estate_partner_profile_provider.dart';
 import '../units/estate_partner_add_unit_view.dart';
 import 'estate_partner_home_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class EstatePartnerHomeView extends StatelessWidget {
   const EstatePartnerHomeView({super.key});
 
@@ -41,6 +43,7 @@ class EstatePartnerHomeView extends StatelessWidget {
               'Estate Partner',
               style: TextStyle(
                 color: _ink,
+                fontFamily: AppTypography.headingFontFamily,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
               ),
@@ -86,7 +89,8 @@ class EstatePartnerHomeView extends StatelessWidget {
               'Quick Actions',
               style: TextStyle(
                 color: _ink,
-                fontSize: 21,
+                fontFamily: AppTypography.headingFontFamily,
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -123,7 +127,8 @@ class EstatePartnerHomeView extends StatelessWidget {
                       'Connection overview',
                       style: TextStyle(
                         color: _ink,
-                        fontSize: 21,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -245,8 +250,9 @@ class _DashboardHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Color(0xFF1F3448),
-                  fontSize: 21,
-                  fontWeight: FontWeight.w500,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

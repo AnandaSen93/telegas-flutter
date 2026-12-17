@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'referral_affiliate_customers_provider.dart';
 import '../profile/referral_affiliate_profile_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateAddCustomerSheet extends StatefulWidget {
   const ReferralAffiliateAddCustomerSheet({super.key, this.customer});
 
@@ -273,8 +275,9 @@ class _ReferralAffiliateAddCustomerSheetState
                       _isEditing ? 'Update Customer' : 'Add Customer',
                       style: const TextStyle(
                         color: _ink,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(height: 3),

@@ -40,6 +40,7 @@ class NotificationListView extends StatelessWidget {
                         '  Notifications',
                         style: TextStyle(
                           color: AppColors.white,
+                          fontFamily: AppTypography.headingFontFamily,
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
                         ),

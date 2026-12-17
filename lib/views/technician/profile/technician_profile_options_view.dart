@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../shared/technician_widgets.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class TechnicianProfileOptionsView extends StatelessWidget {
   const TechnicianProfileOptionsView({super.key});
 
@@ -84,17 +86,15 @@ class TechnicianProfileOptionsView extends StatelessWidget {
                 'Settings',
                 style: TextStyle(
                   color: TechnicianColors.ink,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
               const Text(
                 'Manage your sign-in security or review account options.',
-                style: TextStyle(
-                  color: TechnicianColors.muted,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: TechnicianColors.muted, fontSize: 14),
               ),
               const SizedBox(height: 18),
               const _SettingsTile(
@@ -321,10 +321,7 @@ class _LogoutTile extends StatelessWidget {
                   color: TechnicianColors.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.logout,
-                  color: TechnicianColors.blue,
-                ),
+                child: const Icon(Icons.logout, color: TechnicianColors.blue),
               ),
               const SizedBox(width: 12),
               const Expanded(

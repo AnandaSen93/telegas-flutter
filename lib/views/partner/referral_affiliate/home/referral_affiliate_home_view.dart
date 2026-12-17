@@ -8,6 +8,8 @@ import '../referrals/referral_affiliate_referrals_view.dart';
 import 'referral_affiliate_home_provider.dart';
 import '../widgets/referral_affiliate_referral_card.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateHomeView extends StatelessWidget {
   const ReferralAffiliateHomeView({super.key});
 
@@ -48,7 +50,8 @@ class ReferralAffiliateHomeView extends StatelessWidget {
                     'Referral Affiliate',
                     style: TextStyle(
                       color: _ink,
-                      fontSize: 24,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -285,8 +288,9 @@ class _DashboardHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: ReferralAffiliateHomeView._ink,
+                  fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -399,8 +403,9 @@ class _BalanceCard extends StatelessWidget {
                               availableBalance,
                               style: const TextStyle(
                                 color: Colors.white,
+                                fontFamily: AppTypography.headingFontFamily,
                                 fontSize: 20,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
@@ -575,8 +580,9 @@ class _ReferralStats extends StatelessWidget {
                   '$totalReferrals',
                   style: const TextStyle(
                     color: accent,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),

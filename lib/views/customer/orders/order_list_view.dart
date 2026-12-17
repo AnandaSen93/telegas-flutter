@@ -41,7 +41,8 @@ class OrderListView extends StatelessWidget {
                         '  Order List',
                         style: TextStyle(
                           color: AppColors.white,
-                          fontSize: 27,
+                          fontFamily: AppTypography.headingFontFamily,
+                          fontSize: 26,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

@@ -4,6 +4,8 @@ import '../units/estate_partner_units_provider.dart';
 import 'estate_partner_add_customer_view.dart';
 import 'estate_partner_unit_customer_card.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class EstatePartnerUnitCustomersView extends StatelessWidget {
   const EstatePartnerUnitCustomersView({
     super.key,
@@ -59,8 +61,9 @@ class EstatePartnerUnitCustomersView extends StatelessWidget {
                           'Estate Customers',
                           style: TextStyle(
                             color: _ink,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
+                            fontFamily: AppTypography.headingFontFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 2),

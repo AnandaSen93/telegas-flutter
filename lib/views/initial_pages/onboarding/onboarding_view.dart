@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../choose_app/choose_app_view.dart';
 import 'onboarding_provider.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class OnboardingView extends StatefulWidget {
   const OnboardingView({super.key});
 
@@ -111,8 +113,9 @@ class _OnboardingViewState extends State<OnboardingView> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Color(0xFF1D2D40),
-                        fontSize: 24,
-                        fontWeight: FontWeight.w500,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),

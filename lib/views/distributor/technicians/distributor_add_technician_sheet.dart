@@ -144,10 +144,21 @@ class _DistributorAddTechnicianSheetState
                                 setState(() => _gender = value),
                             validator: (value) =>
                                 value == null ? 'Select gender' : null,
-                            decoration: _decoration(
-                              label: 'Gender',
-                              icon: Icons.transgender,
-                            ),
+                            decoration:
+                                _decoration(
+                                  label: 'Gender',
+                                  icon: Icons.transgender,
+                                ).copyWith(
+                                  prefixIcon: Padding(
+                                    padding: const EdgeInsets.all(15),
+                                    child: Image.asset(
+                                      'assets/images/gender_icon.png',
+                                      width: 20,
+                                      height: 20,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                ),
                           ),
                           const SizedBox(height: 20),
                           const Text(
@@ -333,8 +344,9 @@ class _DistributorAddTechnicianSheetState
                   'Add Technician',
                   style: TextStyle(
                     color: _ink,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 SizedBox(height: 2),
