@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/theme/app_design.dart';
 import '../../../shared/models/job_status.dart';
 import '../jobs/technician_jobs_provider.dart';
 import '../shared/technician_widgets.dart';
@@ -44,6 +45,7 @@ class TechnicianHomeView extends StatelessWidget {
                         child: Text(
                           'Next job',
                           style: TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: TechnicianColors.ink,
                             fontSize: 19,
                             fontWeight: FontWeight.w600,
@@ -201,6 +203,7 @@ class _SummaryMetric extends StatelessWidget {
             Text(
               count.toString().padLeft(2, '0'),
               style: const TextStyle(
+                fontFamily: AppTypography.headingFontFamily,
                 color: Colors.white,
                 fontSize: 24,
                 fontWeight: FontWeight.w700,

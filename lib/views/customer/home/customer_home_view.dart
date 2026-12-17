@@ -1,20 +1,81 @@
-// import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
-import '../orders/customer_order_card.dart';
-import '../orders/customer_orders_provider.dart';
+import '../../shared/api/api_exception.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import '../orders/order_list_view.dart';
 import '../menu/menu_provider.dart';
+import 'customer_home_api.dart';
 import 'customer_home_provider.dart';
 
-class CustomerHomeView extends StatelessWidget {
+class CustomerHomeView extends StatefulWidget {
   const CustomerHomeView({super.key});
+
+  @override
+  State<CustomerHomeView> createState() => _CustomerHomeViewState();
+}
+
+class _CustomerHomeViewState extends State<CustomerHomeView> {
+  var _loadStarted = false;
+  var _showOtherProducts = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        context.read<CustomerHomeProvider>().loadHomepage(
+          context.read<CustomerHomeApi>(),
+          accessToken: context.read<AuthSessionProvider>().accessToken,
+          forceReload: true,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CustomerHomeProvider>();
+
+    if (!provider.hasLoadedHomepage && provider.homepageError == null) {
+      return const _CustomerHomeLoader();
+    }
+    if (provider.homepageError != null && !provider.hasLoadedHomepage) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                provider.homepageError!,
+                textAlign: TextAlign.center,
+                style: AppTypography.description,
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: () => unawaited(
+                  provider.loadHomepage(
+                    context.read<CustomerHomeApi>(),
+                    accessToken: context
+                        .read<AuthSessionProvider>()
+                        .accessToken,
+                    forceReload: true,
+                  ),
+                ),
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
@@ -26,22 +87,47 @@ class CustomerHomeView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (provider.hasPurchasedProducts)
-                _PurchasedHome(
-                  remainingPercentage: provider.remainingPercentage,
-                )
-              else
+              if (_showOtherProducts) ...[
+                CustomerActionCard(
+                  key: const Key('home-other-products-back'),
+                  icon: Icons.arrow_back,
+                  title: 'Product Dashboard',
+                  description: 'Back to your product dashboard',
+                  showChevron: false,
+                  onTap: () => setState(() {
+                    _showOtherProducts = false;
+                  }),
+                ),
+                const SizedBox(height: 12),
                 CustomerPackageBrowseView(
                   selectedFilter: provider.selectedPackageFilter,
                   onFilterChanged: provider.setPackageFilter,
+                  packages: provider.availablePackages,
+                  showAdditionalProducts: true,
+                  onPackagePurchased: _returnToProductDashboard,
                 ),
-              // TODO(api): Remove this preview switch when product state comes from the API.
-             // if (kDebugMode)
-                CustomerProductPreviewToggle(
-                  key: const Key('home-state-preview-toggle'),
-                  hasPurchasedProducts: provider.hasPurchasedProducts,
-                  onChanged: provider.setHasPurchasedProducts,
-                  previewName: 'Home',
+              ] else if (provider.hasPurchasedProducts) ...[
+                if (provider.availablePackages.isNotEmpty) ...[
+                  CustomerActionCard(
+                    key: const Key('home-check-other-products'),
+                    icon: Icons.inventory_2_outlined,
+                    title: 'Check other products',
+                    description: 'Browse packages not currently purchased.',
+                    onTap: () => setState(() {
+                      _showOtherProducts = true;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                _PurchasedHome(
+                  remainingPercentage: provider.remainingPercentage,
+                ),
+              ] else
+                CustomerPackageBrowseView(
+                  selectedFilter: provider.selectedPackageFilter,
+                  onFilterChanged: provider.setPackageFilter,
+                  packages: provider.availablePackages,
+                  onPackagePurchased: _returnToProductDashboard,
                 ),
             ],
           ),
@@ -49,45 +135,204 @@ class CustomerHomeView extends StatelessWidget {
       ),
     );
   }
+
+  static Future<void> _showMacDialog(
+    BuildContext context,
+    CustomerHomeProvider provider,
+  ) async {
+    final packageKey = provider.selectedPackageKey;
+    if (packageKey == null || provider.selectedMacAddress != null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) =>
+          _MacAddressDialog(provider: provider, packageKey: packageKey),
+    );
+  }
+
+  void _returnToProductDashboard() {
+    if (!mounted) return;
+    setState(() {
+      _showOtherProducts = false;
+    });
+  }
 }
 
-class CustomerProductPreviewToggle extends StatelessWidget {
-  const CustomerProductPreviewToggle({
-    super.key,
-    required this.hasPurchasedProducts,
-    required this.onChanged,
-    required this.previewName,
-  });
+class _CustomerHomeLoader extends StatefulWidget {
+  const _CustomerHomeLoader();
 
-  final bool hasPurchasedProducts;
-  final ValueChanged<bool> onChanged;
-  final String previewName;
+  @override
+  State<_CustomerHomeLoader> createState() => _CustomerHomeLoaderState();
+}
+
+class _CustomerHomeLoaderState extends State<_CustomerHomeLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 900),
+      vsync: this,
+    )..repeat(reverse: true);
+    _scale = Tween<double>(
+      begin: 0.94,
+      end: 1.04,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 14),
-      decoration: BoxDecoration(
-        color: AppColors.navy.withValues(alpha: 0.35),
-        border: Border.all(color: AppColors.textMuted.withValues(alpha: 0.2)),
-      ),
-      child: SwitchListTile.adaptive(
-        value: hasPurchasedProducts,
-        onChanged: onChanged,
-        activeThumbColor: AppColors.accent,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        title: const Text(
-          'Preview purchased products',
-          style: TextStyle(color: AppColors.white, fontSize: 14),
-        ),
-        subtitle: Text(
-          hasPurchasedProducts
-              ? 'Showing $previewName with sample data'
-              : 'Showing $previewName with no products',
-          style: AppTypography.cardDescription,
+    return Center(
+      child: Semantics(
+        label: 'Loading customer products',
+        child: ScaleTransition(
+          scale: _scale,
+          child: Image.asset(
+            'assets/images/horizontal_logo.png',
+            width: 148,
+            height: 48,
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );
+  }
+}
+
+class _MacAddressDialog extends StatefulWidget {
+  const _MacAddressDialog({required this.provider, required this.packageKey});
+
+  final CustomerHomeProvider provider;
+  final String packageKey;
+
+  @override
+  State<_MacAddressDialog> createState() => _MacAddressDialogState();
+}
+
+class _MacAddressDialogState extends State<_MacAddressDialog> {
+  final _formKey = GlobalKey<FormState>();
+  String _macAddress = '';
+  String? _errorMessage;
+  bool _isSubmitting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.navy,
+      title: const Text(
+        'Add MAC ID',
+        style: TextStyle(color: AppColors.white, fontWeight: FontWeight.w700),
+      ),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              key: const Key('device-mac-input'),
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              style: const TextStyle(color: AppColors.white),
+              decoration: const InputDecoration(
+                labelText: 'MAC Address',
+                hintText: 'a0:jk:66:55:88:4f',
+                hintStyle: TextStyle(color: AppColors.textMuted),
+                labelStyle: TextStyle(color: AppColors.textMuted),
+                errorStyle: AppTypography.formError,
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: AppColors.textMuted),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: AppColors.accent),
+                ),
+              ),
+              onChanged: (value) => _macAddress = value,
+              validator: (value) {
+                final mac = value?.trim() ?? '';
+                if (mac.isEmpty) return 'Enter a MAC ID';
+                if (!RegExp(
+                  r'^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$',
+                ).hasMatch(mac)) {
+                  return 'Enter a valid MAC address';
+                }
+                return null;
+              },
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(_errorMessage!, style: AppTypography.formError),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(color: AppColors.textMuted),
+          ),
+        ),
+        FilledButton(
+          key: const Key('device-mac-submit'),
+          onPressed: _isSubmitting ? null : _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.white,
+            shape: const RoundedRectangleBorder(),
+          ),
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.white,
+                  ),
+                )
+              : const Text('Add'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+    try {
+      await widget.provider.assignMacAddress(
+        context.read<CustomerHomeApi>(),
+        packageKey: widget.packageKey,
+        macAddress: _macAddress.trim().toLowerCase(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+      );
+      if (mounted) Navigator.pop(context);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = error is ApiException
+            ? error.message
+            : error.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 }
 
@@ -97,53 +342,26 @@ class CustomerPackageBrowseView extends StatelessWidget {
     required this.selectedFilter,
     required this.onFilterChanged,
     this.showNoActiveServicesMessage = false,
+    this.showAdditionalProducts = false,
+    this.onPackagePurchased,
+    required this.packages,
   });
 
   final String selectedFilter;
   final ValueChanged<String> onFilterChanged;
   final bool showNoActiveServicesMessage;
-
-  static const _packages = [
-    _Package(
-      name: 'Gas',
-      description: 'Connected gas monitoring and convenient refill requests.',
-      price: 'GH¢ 469',
-      icon: Icons.local_fire_department_outlined,
-      features: [
-        'Live LPG level monitoring',
-        'Low-gas alerts',
-        'Refill and service requests',
-      ],
-    ),
-    _Package(
-      name: 'Water',
-      description: 'Stay informed about your water supply and tank levels.',
-      price: 'GH¢ 349',
-      icon: Icons.water_drop_outlined,
-      features: [
-        'Smart tank monitoring',
-        'Supply level alerts',
-        'Water delivery requests',
-      ],
-    ),
-    _Package(
-      name: 'Gas + Water',
-      description: 'Both utilities, connected in one complete package.',
-      price: 'GH¢ 749',
-      icon: Icons.inventory_2_outlined,
-      features: [
-        'Gas and water monitoring',
-        'Unified utility alerts',
-        'Combined service support',
-      ],
-    ),
-  ];
+  final bool showAdditionalProducts;
+  final VoidCallback? onPackagePurchased;
+  final List<CustomerHomePackage> packages;
 
   @override
   Widget build(BuildContext context) {
-    final packages = selectedFilter == 'All'
-        ? _packages
-        : _packages
+    final availablePackages = packages
+        .map(_Package.fromHomePackage)
+        .toList(growable: false);
+    final filteredPackages = selectedFilter == 'All'
+        ? availablePackages
+        : availablePackages
               .where(
                 (package) =>
                     package.name == selectedFilter ||
@@ -156,14 +374,18 @@ class CustomerPackageBrowseView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          showNoActiveServicesMessage
+          showAdditionalProducts
+              ? 'Explore Other Products'
+              : showNoActiveServicesMessage
               ? 'Choose Your Package'
               : 'Choose Your First Package',
           style: AppTypography.pageTitle,
         ),
         const SizedBox(height: 6),
-        const Text(
-          "Welcome to TeleGas. You don't have any active products or services yet. Explore our packages to get connected.",
+        Text(
+          showAdditionalProducts
+              ? 'Explore other packages available for your account.'
+              : "Welcome to TeleGas. You don't have any active products or services yet. Explore our packages to get connected.",
           style: AppTypography.description,
         ),
         if (showNoActiveServicesMessage) ...[
@@ -212,10 +434,20 @@ class CustomerPackageBrowseView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
-        for (var index = 0; index < packages.length; index++) ...[
-          _PackageCard(package: packages[index]),
-          if (index != packages.length - 1) const SizedBox(height: 22),
-        ],
+        if (filteredPackages.isEmpty)
+          const Text(
+            'No packages are available right now.',
+            style: AppTypography.description,
+          )
+        else
+          for (var index = 0; index < filteredPackages.length; index++) ...[
+            _PackageCard(
+              package: filteredPackages[index],
+              onPurchaseCompleted: onPackagePurchased,
+            ),
+            if (index != filteredPackages.length - 1)
+              const SizedBox(height: 22),
+          ],
       ],
     );
   }
@@ -272,22 +504,16 @@ class _PackageFilter extends StatelessWidget {
 }
 
 class _PackageCard extends StatelessWidget {
-  const _PackageCard({required this.package});
+  const _PackageCard({required this.package, this.onPurchaseCompleted});
 
   final _Package package;
-
-  void _showUnavailableMessage(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Package purchases are not connected yet.'),
-        ),
-      );
-  }
+  final VoidCallback? onPurchaseCompleted;
 
   @override
   Widget build(BuildContext context) {
+    final homeProvider = context.watch<CustomerHomeProvider>();
+    final isPurchasing = homeProvider.purchasingPackageId == package.packageId;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -301,14 +527,7 @@ class _PackageCard extends StatelessWidget {
             children: [
               Icon(package.icon, color: AppColors.white, size: 25),
               const SizedBox(width: 10),
-              Text(
-                package.name,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(package.name, style: AppTypography.cardTitle),
             ],
           ),
           const SizedBox(height: 14),
@@ -317,14 +536,7 @@ class _PackageCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                package.price,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text(package.price, style: AppTypography.price),
               const SizedBox(width: 5),
               const Padding(
                 padding: EdgeInsets.only(bottom: 3),
@@ -353,34 +565,58 @@ class _PackageCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          const Text(
-            'Equipment, installation and refills are charged separately. Preview pricing; no payment is collected.',
-            style: AppTypography.cardDescription,
-          ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             height: 44,
             child: ElevatedButton(
-              onPressed: () => _showUnavailableMessage(context),
+              onPressed: homeProvider.isPurchasingPackage
+                  ? null
+                  : () => _purchasePackage(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.accent,
                 foregroundColor: AppColors.white,
                 shape: const RoundedRectangleBorder(),
               ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('Select Package'),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, size: 18),
-                ],
-              ),
+              child: isPurchasing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.white,
+                      ),
+                    )
+                  : const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('Select Package'),
+                        SizedBox(width: 8),
+                        Icon(Icons.arrow_forward, size: 18),
+                      ],
+                    ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _purchasePackage(BuildContext context) async {
+    try {
+      await context.read<CustomerHomeProvider>().purchasePackage(
+        context.read<CustomerHomeApi>(),
+        packageId: package.packageId,
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+      );
+      onPurchaseCompleted?.call();
+    } on Exception catch (error) {
+      if (!context.mounted) return;
+      final message = error is ApiException ? error.message : error.toString();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 }
 
@@ -391,30 +627,42 @@ class _PurchasedHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final recentOrder = context.watch<CustomerOrdersProvider>().orders.first;
+    final homeProvider = context.watch<CustomerHomeProvider>();
+    final package = homeProvider.selectedPackage;
+    final device = homeProvider.selectedDevice;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _DeviceSummaryCard(),
-        const SizedBox(height: 20),
-        _UsageOverview(remainingPercentage: remainingPercentage),
-        const SizedBox(height: 22),
-        if (remainingPercentage < CustomerHomeProvider.refillThreshold)
-          _RefillAlert(
-            onRefill: () => _showMessage(context, 'Refill requests'),
+        _DeviceSummaryCard(device: device),
+        if (device == null) ...[
+          const SizedBox(height: 12),
+          Text(
+            package?.description ??
+                'Your package is active. Device details will appear once a device is connected.',
+            style: AppTypography.description,
           ),
+        ],
+        const SizedBox(height: 20),
+        _UsageOverview(
+          remainingPercentage: remainingPercentage,
+          device: device,
+        ),
+        const SizedBox(height: 22),
+        if (device != null &&
+            remainingPercentage < CustomerHomeProvider.refillThreshold)
+          _RefillAlert(onRefill: () => _openServices(context)),
         const SizedBox(height: 28),
         const _HomeSectionTitle('Quick actions'),
         const SizedBox(height: 12),
-        _QuickAction(
+        CustomerActionCard(
           key: const Key('home-quick-action-water'),
           icon: Icons.water_drop_outlined,
           title: 'Water',
           onTap: () => _openServices(context),
         ),
         const SizedBox(height: 10),
-        _QuickAction(
+        CustomerActionCard(
           key: const Key('home-quick-action-request-service'),
           icon: Icons.settings_outlined,
           title: 'Request Service',
@@ -424,7 +672,7 @@ class _PurchasedHome extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const _HomeSectionTitle('Recent Orders'),
+            const _HomeSectionTitle('Orders'),
             TextButton(
               key: const Key('home-view-all-orders'),
               onPressed: () => Navigator.of(context).push(
@@ -440,19 +688,9 @@ class _PurchasedHome extends StatelessWidget {
             ),
           ],
         ),
-        CustomerOrderCard(order: recentOrder),
-        const SizedBox(height: 22),
         const _CustomerGuideCard(),
       ],
     );
-  }
-
-  static void _showMessage(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$feature are not connected yet.')),
-      );
   }
 
   static void _openServices(BuildContext context) {
@@ -460,11 +698,61 @@ class _PurchasedHome extends StatelessWidget {
   }
 }
 
-class _DeviceSummaryCard extends StatelessWidget {
-  const _DeviceSummaryCard();
+class _ActivePackageSelector extends StatelessWidget {
+  const _ActivePackageSelector();
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<CustomerHomeProvider>();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _Overline('ACTIVE PACKAGE'),
+        const SizedBox(height: 8),
+        DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            key: const Key('active-package-dropdown'),
+            value: provider.selectedPackageKey,
+            isExpanded: true,
+            dropdownColor: AppColors.navy,
+            icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.white),
+            style: const TextStyle(
+              color: AppColors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+            ),
+            items: [
+              for (final package in provider.purchasedPackages)
+                DropdownMenuItem(
+                  value: package.selectionKey,
+                  child: Text(
+                    package.serviceName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) provider.selectPackage(value);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeviceSummaryCard extends StatelessWidget {
+  const _DeviceSummaryCard({required this.device});
+
+  final CustomerHomeDevice? device;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<CustomerHomeProvider>();
+    final macAddress = device?.macAddress ?? provider.selectedMacAddress;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -479,60 +767,119 @@ class _DeviceSummaryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Overline('ACTIVE PACKAGE'),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Smart Gas Connection',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    const _ActivePackageSelector(),
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: const ShapeDecoration(
-                        color: AppColors.navy,
-                        shape: StadiumBorder(),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.circle, color: Color(0xFF31D58A), size: 8),
-                          SizedBox(width: 6),
-                          Text(
-                            'Live',
-                            style: TextStyle(
-                              color: AppColors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Container(
+                          key: Key(
+                            device == null
+                                ? 'device-pending-status'
+                                : 'device-live-status',
                           ),
-                        ],
-                      ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: const ShapeDecoration(
+                            color: AppColors.navy,
+                            shape: StadiumBorder(),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.circle,
+                                color: device == null
+                                    ? AppColors.textMuted
+                                    : const Color(0xFF31D58A),
+                                size: 8,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                device == null ? 'Device pending' : 'Live',
+                                style: const TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          key: const Key('device-mac-action'),
+                          onPressed: () =>
+                              _CustomerHomeViewState._showMacDialog(
+                                context,
+                                provider,
+                              ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.white,
+                            side: BorderSide(
+                              color: macAddress == null
+                                  ? AppColors.accent
+                                  : AppColors.textMuted.withValues(alpha: 0.7),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 7,
+                            ),
+                            minimumSize: const Size(0, 34),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                macAddress == null
+                                    ? Icons.add_circle_outline
+                                    : Icons.check_circle_outline,
+                                size: 15,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                macAddress == null
+                                    ? 'Add MAC ID'
+                                    : 'MAC ID added',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _FieldLabel('Physical Street Address'),
-                    SizedBox(height: 3),
+                    const _FieldLabel('Physical Street Address'),
+                    const SizedBox(height: 3),
                     Text(
-                      'Ocean view Accra, Accra, Ghana',
+                      device?.address ?? 'Address not available yet',
                       style: _smallWhiteText,
                     ),
-                    SizedBox(height: 10),
-                    _FieldLabel('Device Name'),
-                    SizedBox(height: 3),
-                    Text('Kojo-LPG1', style: _smallWhiteText),
+                    const SizedBox(height: 10),
+                    const _FieldLabel('Device Name'),
+                    const SizedBox(height: 3),
+                    Text(
+                      device?.name ?? 'Waiting for device assignment',
+                      style: _smallWhiteText,
+                    ),
+                    if (macAddress != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'MAC ID: $macAddress',
+                        style: AppTypography.cardDescription,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -541,23 +888,27 @@ class _DeviceSummaryCard extends StatelessWidget {
           const SizedBox(height: 16),
           Divider(color: AppColors.textMuted.withValues(alpha: 0.22)),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: _MetricCard(
                   title: 'BATTERY VOLTAGE',
-                  value: '2.940 V',
-                  detail: 'Health: Moderate',
-                  statusColor: Color(0xFFFFB000),
+                  value: device?.batteryVoltage ?? 'N/A',
+                  detail: device?.batteryHealth ?? 'Waiting for device data',
+                  statusColor: device == null
+                      ? AppColors.textMuted
+                      : const Color(0xFFFFB000),
                 ),
               ),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: _MetricCard(
                   title: 'SIGNAL QUALITY',
-                  value: '10%',
-                  detail: 'Threshold: 20%',
-                  statusColor: Color(0xFFFF6868),
+                  value: device?.signalQuality ?? 'N/A',
+                  detail: device?.signalThreshold ?? 'Waiting for device data',
+                  statusColor: device == null
+                      ? AppColors.textMuted
+                      : const Color(0xFFFF6868),
                 ),
               ),
             ],
@@ -594,6 +945,7 @@ class _MetricCard extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
+              fontFamily: AppTypography.headingFontFamily,
               color: AppColors.white,
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -621,18 +973,25 @@ class _MetricCard extends StatelessWidget {
 }
 
 class _UsageOverview extends StatelessWidget {
-  const _UsageOverview({required this.remainingPercentage});
+  const _UsageOverview({
+    required this.remainingPercentage,
+    required this.device,
+  });
 
   final double remainingPercentage;
+  final CustomerHomeDevice? device;
 
   @override
   Widget build(BuildContext context) {
-    final percentageLabel =
-        remainingPercentage == remainingPercentage.roundToDouble()
+    final percentageLabel = device == null
+        ? 'N/A'
+        : remainingPercentage == remainingPercentage.roundToDouble()
         ? '${remainingPercentage.toInt()}%'
         : '${remainingPercentage.toStringAsFixed(1)}%';
     const segmentCount = 24;
-    final filledSegments = (remainingPercentage / 100 * segmentCount).round();
+    final filledSegments = device == null
+        ? 0
+        : (remainingPercentage / 100 * segmentCount).round();
 
     return Column(
       children: [
@@ -650,6 +1009,7 @@ class _UsageOverview extends StatelessWidget {
                     percentageLabel,
                     key: const Key('remaining-percentage'),
                     style: const TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: AppColors.accent,
                       fontSize: 54,
                       fontWeight: FontWeight.w800,
@@ -664,26 +1024,30 @@ class _UsageOverview extends StatelessWidget {
               color: AppColors.textMuted.withValues(alpha: 0.35),
             ),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               flex: 6,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Overline('CURRENT LEVEL'),
+                  const _Overline('CURRENT LEVEL'),
                   Text(
-                    '23.5 cm',
-                    style: TextStyle(
+                    device?.currentLevel ?? 'Not available',
+                    style: const TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: AppColors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(height: 7),
-                  _FieldLabel('System Device ID'),
-                  Text('18944', style: _smallWhiteText),
-                  SizedBox(height: 7),
-                  _FieldLabel('Last Telemetry Reading'),
-                  Text('Tue, 11 Nov 2026 08:01:43 GMT', style: _smallWhiteText),
+                  const SizedBox(height: 7),
+                  const _FieldLabel('System Device ID'),
+                  Text(device?.id ?? 'Not assigned', style: _smallWhiteText),
+                  const SizedBox(height: 7),
+                  const _FieldLabel('Last Telemetry Reading'),
+                  Text(
+                    device?.lastTelemetry ?? 'Waiting for device connection',
+                    style: _smallWhiteText,
+                  ),
                 ],
               ),
             ),
@@ -757,6 +1121,7 @@ class _RefillAlert extends StatelessWidget {
             width: double.infinity,
             height: 44,
             child: ElevatedButton(
+              key: const Key('home-refill-now'),
               onPressed: onRefill,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.accent,
@@ -782,6 +1147,7 @@ class _HomeSectionTitle extends StatelessWidget {
     return Text(
       title,
       style: const TextStyle(
+        fontFamily: AppTypography.headingFontFamily,
         color: AppColors.white,
         fontSize: 22,
         fontWeight: FontWeight.w700,
@@ -790,16 +1156,20 @@ class _HomeSectionTitle extends StatelessWidget {
   }
 }
 
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
+class CustomerActionCard extends StatelessWidget {
+  const CustomerActionCard({
     super.key,
     required this.icon,
     required this.title,
+    this.description = 'Manage your utility services.',
+    this.showChevron = true,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
+  final String description;
+  final bool showChevron;
   final VoidCallback onTap;
 
   @override
@@ -826,24 +1196,23 @@ class _QuickAction extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: AppColors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Manage your utility services.',
-                      style: AppTypography.cardDescription,
-                    ),
+                    Text(description, style: AppTypography.cardDescription),
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textMuted,
-                size: 22,
-              ),
+              if (showChevron)
+                const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.textMuted,
+                  size: 22,
+                ),
             ],
           ),
         ),
@@ -990,6 +1359,7 @@ const _smallWhiteText = TextStyle(
 
 class _Package {
   const _Package({
+    required this.packageId,
     required this.name,
     required this.description,
     required this.price,
@@ -997,6 +1367,23 @@ class _Package {
     required this.features,
   });
 
+  factory _Package.fromHomePackage(CustomerHomePackage package) {
+    final icon = switch (package.serviceType) {
+      'GAS' => Icons.local_fire_department_outlined,
+      'WATER' => Icons.water_drop_outlined,
+      _ => Icons.inventory_2_outlined,
+    };
+    return _Package(
+      packageId: package.packageId,
+      name: package.serviceName,
+      description: package.description,
+      price: package.formattedPrice,
+      icon: icon,
+      features: package.includedServices,
+    );
+  }
+
+  final int packageId;
   final String name;
   final String description;
   final String price;

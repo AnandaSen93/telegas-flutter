@@ -27,48 +27,51 @@ class DistributorMenuView extends StatelessWidget {
         .watch<DistributorMenuProvider>()
         .selectedIndex;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        key: const Key('distributor-menu'),
-        backgroundColor: _background,
-        body: selectedIndex == 0
-            ? const DistributorHomeView()
-            : selectedIndex == 1
-            ? const DistributorOrdersView()
-            : selectedIndex == 2
-            ? const DistributorJobsView()
-            : selectedIndex == 3
-            ? const DistributorProfileView()
-            : const SafeArea(bottom: false, child: SizedBox.expand()),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-          child: Container(
-            height: 70,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(26),
-            ),
-            child: Row(
-              children: [
-                for (var index = 0; index < _tabs.length; index++)
-                  Expanded(
-                    child: _DistributorNavigationItem(
-                      key: Key('distributor-menu-tab-$index'),
-                      tab: _tabs[index],
-                      selected: index == selectedIndex,
-                      onTap: () => context
-                          .read<DistributorMenuProvider>()
-                          .selectTab(index),
+    return PopScope(
+      canPop: false,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+        child: Scaffold(
+          key: const Key('distributor-menu'),
+          backgroundColor: _background,
+          body: selectedIndex == 0
+              ? const DistributorHomeView()
+              : selectedIndex == 1
+              ? const DistributorOrdersView()
+              : selectedIndex == 2
+              ? const DistributorJobsView()
+              : selectedIndex == 3
+              ? const DistributorProfileView()
+              : const SafeArea(bottom: false, child: SizedBox.expand()),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+            child: Container(
+              height: 70,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(26),
+              ),
+              child: Row(
+                children: [
+                  for (var index = 0; index < _tabs.length; index++)
+                    Expanded(
+                      child: _DistributorNavigationItem(
+                        key: Key('distributor-menu-tab-$index'),
+                        tab: _tabs[index],
+                        selected: index == selectedIndex,
+                        onTap: () => context
+                            .read<DistributorMenuProvider>()
+                            .selectTab(index),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

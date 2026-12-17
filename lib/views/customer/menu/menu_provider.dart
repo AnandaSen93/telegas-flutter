@@ -7,6 +7,12 @@ class MenuProvider extends ChangeNotifier {
 
   int get selectedIndex => _selectedIndex;
 
+  void clearSessionData() {
+    if (_selectedIndex == 0) return;
+    _selectedIndex = 0;
+    notifyListeners();
+  }
+
   void selectTab(int index) {
     if (index < 0 || index >= tabCount || index == _selectedIndex) {
       return;

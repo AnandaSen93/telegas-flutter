@@ -28,46 +28,49 @@ class ReferralAffiliateMenuView extends StatelessWidget {
         .watch<ReferralAffiliateMenuProvider>()
         .selectedIndex;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        backgroundColor: _backgroundColor,
-        body: switch (selectedIndex) {
-          0 => const ReferralAffiliateHomeView(),
-          1 => const ReferralAffiliateCustomersView(),
-          2 => const ReferralAffiliateEarningsView(),
-          3 => const ReferralAffiliateProfileView(),
-          _ => const SizedBox.expand(),
-        },
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(22, 0, 22, 18),
-          child: Container(
-            height: 70,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(26),
-            ),
-            child: Row(
-              children: [
-                for (var index = 0; index < _tabs.length; index++)
-                  Expanded(
-                    child: _PartnerNavigationItem(
-                      key: Key('referral-affiliate-menu-tab-$index'),
-                      tab: _tabs[index],
-                      selected: index == selectedIndex,
-                      selectedColor: _selectedColor,
-                      inactiveColor: _inactiveColor,
-                      onTap: () => context
-                          .read<ReferralAffiliateMenuProvider>()
-                          .selectTab(index),
+    return PopScope(
+      canPop: false,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+        child: Scaffold(
+          backgroundColor: _backgroundColor,
+          body: switch (selectedIndex) {
+            0 => const ReferralAffiliateHomeView(),
+            1 => const ReferralAffiliateCustomersView(),
+            2 => const ReferralAffiliateEarningsView(),
+            3 => const ReferralAffiliateProfileView(),
+            _ => const SizedBox.expand(),
+          },
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+            child: Container(
+              height: 70,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(26),
+              ),
+              child: Row(
+                children: [
+                  for (var index = 0; index < _tabs.length; index++)
+                    Expanded(
+                      child: _PartnerNavigationItem(
+                        key: Key('referral-affiliate-menu-tab-$index'),
+                        tab: _tabs[index],
+                        selected: index == selectedIndex,
+                        selectedColor: _selectedColor,
+                        inactiveColor: _inactiveColor,
+                        onTap: () => context
+                            .read<ReferralAffiliateMenuProvider>()
+                            .selectTab(index),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

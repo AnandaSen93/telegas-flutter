@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import '../home/referral_affiliate_home_provider.dart';
 import '../widgets/referral_affiliate_referral_card.dart';
 
@@ -46,6 +47,7 @@ class ReferralAffiliateReferralsView extends StatelessWidget {
                         Text(
                           'All Referrals',
                           style: TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,

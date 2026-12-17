@@ -332,6 +332,7 @@ class _DistributorAddTechnicianSheetState
                 Text(
                   'Add Technician',
                   style: TextStyle(
+                    fontFamily: AppTypography.headingFontFamily,
                     color: _ink,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,

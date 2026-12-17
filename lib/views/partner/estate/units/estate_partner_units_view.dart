@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import '../customers/estate_partner_unit_customers_view.dart';
 import '../profile/estate_partner_profile_provider.dart';
 import 'estate_partner_add_unit_view.dart';
@@ -31,6 +32,7 @@ class EstatePartnerUnitsView extends StatelessWidget {
                   const Text(
                     'Estate Partner',
                     style: TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: _ink,
                       fontSize: 28,
                       fontWeight: FontWeight.w700,

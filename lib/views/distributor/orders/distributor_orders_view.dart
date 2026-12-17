@@ -27,6 +27,7 @@ class DistributorOrdersView extends StatelessWidget {
                 Text(
                   'Orders',
                   style: TextStyle(
+                    fontFamily: AppTypography.headingFontFamily,
                     color: _ink,
                     fontSize: 26,
                     fontWeight: FontWeight.w600,

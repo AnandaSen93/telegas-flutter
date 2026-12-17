@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../shared/network/api_exception.dart';
-import '../../../shared/network/app_api.dart';
+import '../../shared/api/api_exception.dart';
+import 'otp_verification_api.dart';
 import '../../../shared/theme/app_design.dart';
 import 'email_verified_view.dart';
 import 'otp_verification_provider.dart';
@@ -55,7 +55,7 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
       _verificationError = null;
     });
     try {
-      await context.read<AppApi>().verifyPreRegistrationEmail(
+      await context.read<OtpVerificationApi>().verifyEmail(
         email: widget.email,
         otp: _otpController.text,
       );
@@ -101,7 +101,7 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
       _verificationError = null;
     });
     try {
-      await context.read<AppApi>().resendPreRegistrationEmailVerification(
+      await context.read<OtpVerificationApi>().resendEmailVerification(
         email: widget.email,
       );
       if (!mounted) {
@@ -325,7 +325,7 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                                           child: Text(
                                             error,
                                             style: const TextStyle(
-                                              color: Color(0xFFFFB4AB),
+                                              color: AppColors.white,
                                               fontSize: 12,
                                             ),
                                           ),

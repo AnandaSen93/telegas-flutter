@@ -3,8 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../shared/network/auth_session_actions.dart';
-import '../../../shared/network/profile_api_actions.dart';
+import '../../shared/auth/auth_session_actions.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import '../../shared/profile/profile_api.dart';
 import '../../../shared/theme/app_design.dart';
 import 'customer_address_fields.dart';
 import 'customer_profile_provider.dart';
@@ -23,7 +24,16 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
   @override
   void initState() {
     super.initState();
-    initializeAppProfile(context, context.read<CustomerProfileProvider>());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CustomerProfileProvider>().hydrateFromSession(
+        context.read<AuthSessionProvider>(),
+      );
+      context.read<CustomerProfileProvider>().loadProfile(
+        context.read<ProfileApi>(),
+        context.read<AuthSessionProvider>(),
+      );
+    });
   }
 
   @override
@@ -46,6 +56,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                 const Text(
                   'Customer Profile',
                   style: TextStyle(
+                    fontFamily: AppTypography.headingFontFamily,
                     color: AppColors.white,
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
@@ -68,6 +79,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                 const Text(
                   'Edit Your Profile',
                   style: TextStyle(
+                    fontFamily: AppTypography.headingFontFamily,
                     color: AppColors.white,
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
@@ -106,24 +118,44 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                   validator: _validateMobileNumber,
                   onChanged: provider.setMobileNumber,
                 ),
+                _textField(
+                  key: const Key('profile-alternate-phone'),
+                  initialValue: provider.alternatePhone,
+                  hint: 'Alternate Phone',
+                  icon: Icons.phone_outlined,
+                  keyboardType: TextInputType.phone,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) return null;
+                    if (!RegExp(
+                      r'^\+?[0-9\s()-]{7,16}$',
+                    ).hasMatch(value.trim())) {
+                      return 'Enter a valid alternate phone';
+                    }
+                    return null;
+                  },
+                  onChanged: provider.setAlternatePhone,
+                ),
                 _genderDropdownField(provider),
                 _dateOfBirthField(provider),
                 const SizedBox(height: 24),
                 const Text('Address Details', style: _sectionTitleStyle),
-                const Text(
-                  'Address changes are not supported by the profile API yet.',
-                  style: AppTypography.description,
-                ),
                 const SizedBox(height: 14),
                 CustomerAddressFields(
                   keyPrefix: 'profile',
                   city: provider.city,
                   region: provider.region,
                   address: provider.address,
+                  addressLine2: provider.addressLine2,
+                  landmark: provider.landmark,
+                  postalCode: provider.postalCode,
+                  country: provider.country,
                   onCityChanged: provider.setCity,
                   onRegionChanged: provider.setRegion,
                   onAddressChanged: provider.setAddress,
-                  readOnly: true,
+                  onAddressLine2Changed: provider.setAddressLine2,
+                  onLandmarkChanged: provider.setLandmark,
+                  onPostalCodeChanged: provider.setPostalCode,
+                  onCountryChanged: provider.setCountry,
                 ),
                 const SizedBox(height: 18),
                 SizedBox(
@@ -276,6 +308,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
           ),
           filled: true,
           fillColor: AppColors.navy.withValues(alpha: 0.5),
+          errorStyle: AppTypography.formError,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 18,
             vertical: 15,
@@ -294,6 +327,8 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
           for (final gender in provider.genderOptions)
             DropdownMenuItem(value: gender, child: Text(gender)),
         ],
+        validator: (value) =>
+            value == null || value.trim().isEmpty ? 'Select your gender' : null,
         onChanged: provider.setGender,
       ),
     );
@@ -306,6 +341,8 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
       child: FormField<DateTime>(
         key: const Key('profile-date-of-birth'),
         initialValue: provider.dateOfBirth,
+        validator: (value) =>
+            value == null ? 'Select your date of birth' : null,
         builder: (field) => InkWell(
           onTap: () async {
             final today = DateTime.now();
@@ -359,6 +396,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
         prefixIcon: Icon(icon, color: AppColors.textMuted, size: 22),
         filled: true,
         fillColor: _fieldColor,
+        errorStyle: AppTypography.formError,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 21),
         border: InputBorder.none,
@@ -378,7 +416,10 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    await saveAppProfile(context, context.read<CustomerProfileProvider>());
+    await context.read<CustomerProfileProvider>().saveProfile(
+      context.read<ProfileApi>(),
+      context.read<AuthSessionProvider>(),
+    );
   }
 
   Future<void> _confirmLogout() async {
@@ -390,6 +431,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
         title: const Text(
           'Log out?',
           style: TextStyle(
+            fontFamily: AppTypography.headingFontFamily,
             color: AppColors.white,
             fontSize: 21,
             fontWeight: FontWeight.w700,
@@ -465,6 +507,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
     fontSize: 16,
   );
   static const _sectionTitleStyle = TextStyle(
+    fontFamily: AppTypography.bodyFontFamily,
     color: AppColors.white,
     fontSize: 17,
     fontWeight: FontWeight.w600,

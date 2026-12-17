@@ -1,5 +1,5 @@
-import 'api_client.dart';
-import 'api_exception.dart';
+import '../../shared/api/api_client.dart';
+import '../../shared/api/api_exception.dart';
 
 class LoginResponse {
   const LoginResponse({required this.message, required this.data});

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../shared/network/api_exception.dart';
-import '../../../shared/network/app_api.dart';
+import '../../shared/api/api_exception.dart';
+import 'register_api.dart';
 import '../../../shared/theme/app_design.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../choose_app/choose_app_provider.dart';
@@ -23,6 +23,7 @@ class _RegisterViewState extends State<RegisterView> {
     ChooseAppProvider.customerApp,
     ChooseAppProvider.partnerApp,
     ChooseAppProvider.distributorApp,
+    ChooseAppProvider.estateManagerApp,
   ];
   static const _partnerTypes = [
     'DEVELOPER',
@@ -37,7 +38,6 @@ class _RegisterViewState extends State<RegisterView> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _mobileController = TextEditingController();
-  final _addressController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   String? _selectedPartnerType;
@@ -48,7 +48,6 @@ class _RegisterViewState extends State<RegisterView> {
     _nameController.dispose();
     _emailController.dispose();
     _mobileController.dispose();
-    _addressController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -61,13 +60,6 @@ class _RegisterViewState extends State<RegisterView> {
     }
     if (value.length < 2) {
       return 'Enter a name with at least 2 characters';
-    }
-    return null;
-  }
-
-  String? _validateGender(String? gender) {
-    if (gender == null || gender.isEmpty) {
-      return 'Select your gender';
     }
     return null;
   }
@@ -95,17 +87,6 @@ class _RegisterViewState extends State<RegisterView> {
     final digitCount = value.replaceAll(RegExp(r'\D'), '').length;
     if (digitCount < 7 || digitCount > 15) {
       return 'Mobile number must contain 7 to 15 digits';
-    }
-    return null;
-  }
-
-  String? _validateAddress(String? address) {
-    final value = address?.trim() ?? '';
-    if (value.isEmpty) {
-      return 'Address is required';
-    }
-    if (value.length < 5) {
-      return 'Enter a more complete address';
     }
     return null;
   }
@@ -147,6 +128,7 @@ class _RegisterViewState extends State<RegisterView> {
       ChooseAppProvider.customerApp => 'CUSTOMER',
       ChooseAppProvider.partnerApp => 'AFFILIATE',
       ChooseAppProvider.distributorApp => 'DISTRIBUTOR',
+      ChooseAppProvider.estateManagerApp => 'ESTATE_MANAGER',
       _ => null,
     };
     if (userType == null) {
@@ -154,18 +136,7 @@ class _RegisterViewState extends State<RegisterView> {
       return;
     }
 
-    final registrationBody = <String, Object?>{
-      'name': _nameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'phone': _mobileController.text.trim(),
-      'address': _addressController.text.trim(),
-      'password': _passwordController.text,
-      'confirm_password': _confirmPasswordController.text,
-      'user_type': userType,
-      'terms_accepted': context.read<RegisterProvider>().termsAccepted,
-      if (userType == 'AFFILIATE') 'partner_type': _selectedPartnerType,
-    };
-    final api = context.read<AppApi>();
+    final api = context.read<RegisterApi>();
     setState(() {
       _isSubmitting = true;
     });
@@ -185,7 +156,16 @@ class _RegisterViewState extends State<RegisterView> {
             child: OtpVerificationView(
               email: _emailController.text.trim(),
               onVerified: () async {
-                await api.register(body: registrationBody);
+                await api.register(
+                  name: _nameController.text.trim(),
+                  email: _emailController.text.trim(),
+                  phone: _mobileController.text.trim(),
+                  password: _passwordController.text,
+                  confirmPassword: _confirmPasswordController.text,
+                  userType: userType,
+                  partnerType: _selectedPartnerType,
+                  termsAccepted: context.read<RegisterProvider>().termsAccepted,
+                );
               },
             ),
           ),
@@ -285,39 +265,6 @@ class _RegisterViewState extends State<RegisterView> {
                           ),
                           validator: _validateName,
                         ),
-                        const SizedBox(height: 14),
-                        DropdownButtonFormField<String>(
-                          key: const Key('register-gender'),
-                          initialValue: null,
-                          isExpanded: true,
-                          dropdownColor: AppColors.navy,
-                          style: _fieldTextStyle,
-                          iconEnabledColor: AppColors.textMuted,
-                          decoration: _fieldDecoration(
-                            hintText: 'Gender',
-                            prefixIcon: Icons.transgender,
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'Female',
-                              child: Text('Female'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Male',
-                              child: Text('Male'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Non-binary',
-                              child: Text('Non-binary'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Prefer not to say',
-                              child: Text('Prefer not to say'),
-                            ),
-                          ],
-                          onChanged: (_) {},
-                          validator: _validateGender,
-                        ),
                         const SizedBox(height: 28),
                         _sectionTitle('Contact Details'),
                         const SizedBox(height: 12),
@@ -348,22 +295,6 @@ class _RegisterViewState extends State<RegisterView> {
                             prefixIcon: Icons.phone_iphone,
                           ),
                           validator: _validateMobile,
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('register-address'),
-                          controller: _addressController,
-                          textCapitalization: TextCapitalization.sentences,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [
-                            AutofillHints.fullStreetAddress,
-                          ],
-                          style: _fieldTextStyle,
-                          decoration: _fieldDecoration(
-                            hintText: 'Address',
-                            prefixIcon: Icons.location_on_outlined,
-                          ),
-                          validator: _validateAddress,
                         ),
                         const SizedBox(height: 28),
                         _sectionTitle('Account Security'),
@@ -455,7 +386,8 @@ class _RegisterViewState extends State<RegisterView> {
                           onChanged: (role) {
                             if (role != null) {
                               context.read<ChooseAppProvider>().selectApp(role);
-                              if (role != ChooseAppProvider.partnerApp) {
+                              if (role != ChooseAppProvider.partnerApp &&
+                                  role != ChooseAppProvider.estateManagerApp) {
                                 setState(() {
                                   _selectedPartnerType = null;
                                 });
@@ -465,7 +397,9 @@ class _RegisterViewState extends State<RegisterView> {
                           validator: _validateRole,
                         ),
                         if (chooseAppProvider.selectedApp ==
-                            ChooseAppProvider.partnerApp) ...[
+                                ChooseAppProvider.partnerApp ||
+                            chooseAppProvider.selectedApp ==
+                                ChooseAppProvider.estateManagerApp) ...[
                           const SizedBox(height: 14),
                           DropdownButtonFormField<String>(
                             key: const Key('register-partner-type'),
@@ -492,8 +426,11 @@ class _RegisterViewState extends State<RegisterView> {
                               });
                             },
                             validator: (type) =>
-                                chooseAppProvider.selectedApp ==
-                                        ChooseAppProvider.partnerApp &&
+                                (chooseAppProvider.selectedApp ==
+                                            ChooseAppProvider.partnerApp ||
+                                        chooseAppProvider.selectedApp ==
+                                            ChooseAppProvider
+                                                .estateManagerApp) &&
                                     type == null
                                 ? 'Select a partner type'
                                 : null,
@@ -666,6 +603,7 @@ class _RegisterViewState extends State<RegisterView> {
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: AppColors.navy.withValues(alpha: 0.5),
+      errorStyle: AppTypography.formError,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       border: InputBorder.none,
       enabledBorder: InputBorder.none,

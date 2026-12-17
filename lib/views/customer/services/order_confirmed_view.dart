@@ -62,6 +62,7 @@ class OrderConfirmedView extends StatelessWidget {
                     'Order confirmed',
                     textAlign: TextAlign.center,
                     style: TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: AppColors.white,
                       fontSize: 28,
                       fontWeight: FontWeight.w700,

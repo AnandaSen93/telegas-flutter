@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import '../customers/estate_partner_add_customer_view.dart';
 import '../notifications/estate_partner_notifications_provider.dart';
 import '../notifications/estate_partner_notifications_view.dart';
@@ -40,6 +41,7 @@ class EstatePartnerHomeView extends StatelessWidget {
             const Text(
               'Estate Partner',
               style: TextStyle(
+                fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
@@ -85,6 +87,7 @@ class EstatePartnerHomeView extends StatelessWidget {
             const Text(
               'Quick Actions',
               style: TextStyle(
+                fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
                 fontSize: 21,
                 fontWeight: FontWeight.w600,
@@ -244,6 +247,7 @@ class _DashboardHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: Color(0xFF1F3448),
                   fontSize: 21,
                   fontWeight: FontWeight.w500,

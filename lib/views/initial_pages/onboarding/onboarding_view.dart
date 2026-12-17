@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/theme/app_design.dart';
 import '../choose_app/choose_app_view.dart';
 import 'onboarding_provider.dart';
 
@@ -110,6 +111,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                       slide.title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: Color(0xFF1D2D40),
                         fontSize: 24,
                         fontWeight: FontWeight.w500,

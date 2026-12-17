@@ -48,6 +48,7 @@ class DistributorHomeView extends StatelessWidget {
                         child: Text(
                           'Incoming order',
                           style: TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
                             fontSize: 19,
                             fontWeight: FontWeight.w600,

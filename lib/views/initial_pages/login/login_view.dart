@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
-import '../../../shared/network/api_exception.dart';
-import '../../../shared/network/app_api.dart';
-import '../../../shared/network/auth_session_provider.dart';
-import '../../../shared/network/authenticated_home.dart';
+import '../../shared/api/api_exception.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import 'login_api.dart';
+import '../splash/authenticated_home.dart';
 import '../../../shared/theme/app_design.dart';
 import '../choose_app/choose_app_provider.dart';
 import 'login_provider.dart';
@@ -75,7 +74,7 @@ class _LoginViewState extends State<LoginView> {
     });
 
     try {
-      final response = await context.read<AppApi>().login(
+      final response = await context.read<LoginApi>().login(
         emailOrPhone: _emailController.text.trim(),
         password: _passwordController.text,
       );
@@ -142,8 +141,9 @@ class _LoginViewState extends State<LoginView> {
       case 'CUSTOMER':
         return ChooseAppProvider.customerApp;
       case 'AFFILIATE':
-      case 'ESTATE_MANAGER':
         return ChooseAppProvider.partnerApp;
+      case 'ESTATE_MANAGER':
+        return ChooseAppProvider.estateManagerApp;
       case 'DISTRIBUTOR':
         return ChooseAppProvider.distributorApp;
       case 'TECHNICIAN':
@@ -173,6 +173,7 @@ class _LoginViewState extends State<LoginView> {
           title: const Text(
             'Reset your password',
             style: TextStyle(
+              fontFamily: AppTypography.headingFontFamily,
               color: AppColors.white,
               fontSize: 21,
               fontWeight: FontWeight.w700,
@@ -241,7 +242,10 @@ class _LoginViewState extends State<LoginView> {
         return;
       }
 
-      await context.read<AppApi>().forgotPassword(email: submittedEmail);
+      await context.read<LoginApi>().forgotPassword(email: submittedEmail);
+      if (mounted) {
+        _showUnavailableMessage('Password reset request submitted.');
+      }
     } on ApiException catch (error) {
       if (mounted) {
         _showUnavailableMessage(error.message);
@@ -251,7 +255,9 @@ class _LoginViewState extends State<LoginView> {
         _showUnavailableMessage('The server returned an invalid response.');
       }
     } finally {
-      resetEmailController.dispose();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        resetEmailController.dispose();
+      });
     }
   }
 
@@ -529,6 +535,7 @@ class _LoginViewState extends State<LoginView> {
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: AppColors.navy.withValues(alpha: 0.5),
+      errorStyle: AppTypography.formError,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       border: InputBorder.none,
       enabledBorder: InputBorder.none,

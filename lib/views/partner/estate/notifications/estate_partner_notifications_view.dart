@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import 'estate_partner_notifications_provider.dart';
 
 const _background = Color(0xFFFFF4EE);
@@ -39,6 +40,7 @@ class EstatePartnerNotificationsView extends StatelessWidget {
                     child: Text(
                       'Notifications',
                       style: TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: _ink,
                         fontSize: 23,
                         fontWeight: FontWeight.w700,

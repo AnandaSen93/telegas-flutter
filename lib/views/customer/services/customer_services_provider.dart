@@ -21,6 +21,14 @@ class CustomerServicesProvider extends ChangeNotifier {
   bool get hasDeliverySelection =>
       _selectedDeliveryDate != null && _selectedTimeSlot != null;
 
+  void clearSessionData() {
+    _selectedUtility = UtilityType.gas;
+    _quantity = 1;
+    _selectedDeliveryDate = null;
+    _selectedTimeSlot = null;
+    notifyListeners();
+  }
+
   void selectUtility(UtilityType utility) {
     if (_selectedUtility == utility) {
       return;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import '../notifications/referral_affiliate_notifications_provider.dart';
 import '../notifications/referral_affiliate_notifications_view.dart';
 import '../referrals/referral_affiliate_referrals_view.dart';
@@ -47,6 +48,7 @@ class ReferralAffiliateHomeView extends StatelessWidget {
                   const Text(
                     'Referral Affiliate',
                     style: TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: _ink,
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
@@ -75,6 +77,7 @@ class ReferralAffiliateHomeView extends StatelessWidget {
                         child: Text(
                           'Your referral code',
                           style: TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
                             fontSize: 19,
                             fontWeight: FontWeight.w600,
@@ -109,6 +112,7 @@ class ReferralAffiliateHomeView extends StatelessWidget {
                         child: Text(
                           'Recent referrals',
                           style: TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
                             fontSize: 19,
                             fontWeight: FontWeight.w600,
@@ -284,6 +288,7 @@ class _DashboardHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: ReferralAffiliateHomeView._ink,
                   fontSize: 20,
                   fontWeight: FontWeight.w500,

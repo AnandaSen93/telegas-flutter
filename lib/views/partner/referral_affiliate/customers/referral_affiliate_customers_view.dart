@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_add_customer_sheet.dart';
 import 'referral_affiliate_customers_provider.dart';
 
@@ -25,6 +26,7 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
             const Text(
               'Customers',
               style: TextStyle(
+                fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
                 fontSize: 24,
                 fontWeight: FontWeight.w700,

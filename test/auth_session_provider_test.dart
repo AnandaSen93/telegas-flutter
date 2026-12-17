@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:telegas/shared/network/auth_session_provider.dart';
-import 'package:telegas/shared/network/login_response.dart';
+import 'package:telegas/views/shared/auth/auth_session_provider.dart';
+import 'package:telegas/views/initial_pages/login/login_response.dart';
 
-import 'support/fake_auth_session_storage.dart';
+import 'support/fake_secure_storage.dart';
 
 const _testSession = LoginData(
   accessToken: 'persisted-token',
@@ -20,7 +20,7 @@ const _testSession = LoginData(
 
 void main() {
   test('restores saved login and removes it when cleared', () async {
-    final storage = FakeAuthSessionStorage();
+    final storage = FakeSecureStorage();
     final provider = AuthSessionProvider(storage: storage);
     await provider.save(_testSession);
 

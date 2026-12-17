@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import '../profile/estate_partner_profile_provider.dart';
 
 class EstatePartnerAddCustomerView extends StatefulWidget {
@@ -100,6 +101,7 @@ class _EstatePartnerAddCustomerViewState
                         Text(
                           _isEditing ? 'Update Customer' : 'Add Customer',
                           style: const TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:telegas/views/initial_pages/login/login_api.dart';
+import 'package:telegas/views/initial_pages/register/register_api.dart';
+import 'package:telegas/views/initial_pages/otp_verification/otp_verification_api.dart';
 import 'package:provider/provider.dart';
-import 'package:telegas/shared/network/app_api.dart';
-import 'package:telegas/shared/network/auth_session_provider.dart';
-import 'package:telegas/shared/network/login_response.dart';
+import 'package:telegas/views/shared/auth/auth_session_provider.dart';
+import 'package:telegas/views/shared/profile/profile_api.dart';
+import 'package:telegas/views/initial_pages/login/login_response.dart';
 import 'package:telegas/views/initial_pages/choose_app/choose_app_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_view.dart';
@@ -21,7 +24,12 @@ import 'support/fake_api_client.dart';
 
 Widget _technicianApp() => MultiProvider(
   providers: [
-    Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+    Provider<LoginApi>(create: (_) => LoginApi(createFakeApiClient())),
+    Provider<RegisterApi>(create: (_) => RegisterApi(createFakeApiClient())),
+    Provider<OtpVerificationApi>(
+      create: (_) => OtpVerificationApi(createFakeApiClient()),
+    ),
+    Provider<ProfileApi>(create: (_) => ProfileApi(createFakeApiClient())),
     ChangeNotifierProvider(
       create: (_) => AuthSessionProvider()
         ..save(
@@ -183,7 +191,13 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          Provider<LoginApi>(create: (_) => LoginApi(createFakeApiClient())),
+          Provider<RegisterApi>(
+            create: (_) => RegisterApi(createFakeApiClient()),
+          ),
+          Provider<OtpVerificationApi>(
+            create: (_) => OtpVerificationApi(createFakeApiClient()),
+          ),
           ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
           ChangeNotifierProvider.value(value: chooseApp),
           ChangeNotifierProvider(create: (_) => LoginProvider()),
@@ -224,7 +238,13 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          Provider<LoginApi>(create: (_) => LoginApi(createFakeApiClient())),
+          Provider<RegisterApi>(
+            create: (_) => RegisterApi(createFakeApiClient()),
+          ),
+          Provider<OtpVerificationApi>(
+            create: (_) => OtpVerificationApi(createFakeApiClient()),
+          ),
           ChangeNotifierProvider.value(value: session),
           ChangeNotifierProvider.value(value: chooseApp),
           ChangeNotifierProvider(create: (_) => LoginProvider()),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:telegas/views/initial_pages/login/login_api.dart';
+import 'package:telegas/views/initial_pages/register/register_api.dart';
+import 'package:telegas/views/initial_pages/otp_verification/otp_verification_api.dart';
 import 'package:provider/provider.dart';
-import 'package:telegas/shared/network/app_api.dart';
 import 'package:telegas/views/initial_pages/choose_app/choose_app_provider.dart';
 import 'package:telegas/views/initial_pages/otp_verification/email_verified_view.dart';
 import 'package:telegas/views/initial_pages/otp_verification/otp_verification_view.dart';
@@ -42,7 +44,13 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          Provider<AppApi>(create: (_) => AppApi(createFakeApiClient())),
+          Provider<LoginApi>(create: (_) => LoginApi(createFakeApiClient())),
+          Provider<RegisterApi>(
+            create: (_) => RegisterApi(createFakeApiClient()),
+          ),
+          Provider<OtpVerificationApi>(
+            create: (_) => OtpVerificationApi(createFakeApiClient()),
+          ),
           ChangeNotifierProvider.value(value: chooseApp),
           ChangeNotifierProvider(create: (_) => RegisterProvider()),
         ],
@@ -51,11 +59,6 @@ void main() {
     );
 
     await tester.enterText(find.byKey(const Key('register-name')), 'Test User');
-    await tester.ensureVisible(find.byKey(const Key('register-gender')));
-    await tester.tap(find.byKey(const Key('register-gender')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Female'));
-    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('register-email')),
       'test@example.com',
@@ -63,10 +66,6 @@ void main() {
     await tester.enterText(
       find.byKey(const Key('register-mobile')),
       '+233200000000',
-    );
-    await tester.enterText(
-      find.byKey(const Key('register-address')),
-      '10 Test Street',
     );
     await tester.enterText(
       find.byKey(const Key('register-password')),

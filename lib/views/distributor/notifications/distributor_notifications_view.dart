@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/theme/app_design.dart';
 import 'distributor_notifications_provider.dart';
 
 const _background = Color(0xFFFBF5E9);
@@ -39,6 +40,7 @@ class DistributorNotificationsView extends StatelessWidget {
                     child: Text(
                       'Notifications',
                       style: TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: _ink,
                         fontSize: 23,
                         fontWeight: FontWeight.w700,

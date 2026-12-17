@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../shared/network/auth_session_provider.dart';
-import '../../../shared/network/authenticated_home.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import 'authenticated_home.dart';
 import '../login/login_view.dart';
 import '../onboarding/onboarding_view.dart';
 import 'app_flow_provider.dart';

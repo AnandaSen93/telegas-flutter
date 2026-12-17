@@ -24,6 +24,10 @@ class ApiEndpoints {
   // Customer role: customer list and customer details pages.
   static const customers = '$apiPrefix/app/customers';
   static String customerById(int customerId) => '$customers/$customerId';
+  static const customerHomepage = '$apiPrefix/app/customer/homepage';
+  static const customerSubscriptionPurchase =
+      '$apiPrefix/app/subscriptions/purchase';
+  static const customerIotDeviceAssign = '$apiPrefix/app/iot/devices/assign';
 
   // Distributor role: distributor list, nearby, and details pages.
   static const distributors = '$apiPrefix/app/distributors';

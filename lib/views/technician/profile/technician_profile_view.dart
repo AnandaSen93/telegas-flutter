@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../../shared/network/profile_api_actions.dart';
+import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import '../../shared/profile/profile_api.dart';
 import '../shared/technician_widgets.dart';
 import 'technician_profile_options_view.dart';
 import 'technician_profile_provider.dart';
@@ -24,7 +26,16 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
   @override
   void initState() {
     super.initState();
-    initializeAppProfile(context, context.read<TechnicianProfileProvider>());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<TechnicianProfileProvider>().hydrateFromSession(
+        context.read<AuthSessionProvider>(),
+      );
+      context.read<TechnicianProfileProvider>().loadProfile(
+        context.read<ProfileApi>(),
+        context.read<AuthSessionProvider>(),
+      );
+    });
   }
 
   @override
@@ -48,6 +59,7 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                   const Text(
                     'Profile',
                     style: TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: TechnicianColors.ink,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
@@ -75,6 +87,7 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                   const Text(
                     'Edit Your Profile',
                     style: TextStyle(
+                      fontFamily: AppTypography.headingFontFamily,
                       color: TechnicianColors.ink,
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
@@ -121,37 +134,79 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                   _dateOfBirthField(profile),
                   const SizedBox(height: 10),
                   const Text('Address Details', style: _sectionTitleStyle),
-                  const Text(
-                    'Address changes are not supported by the profile API yet.',
-                    style: TextStyle(
-                      color: TechnicianColors.muted,
-                      fontSize: 13,
-                    ),
-                  ),
                   const SizedBox(height: 11),
-                  _locationDropdown(
-                    key: const Key('technician-profile-city'),
-                    label: 'City',
-                    value: profile.city,
-                    items: TechnicianProfileProvider.cities,
-                    validator: (_) => null,
-                  ),
-                  _locationDropdown(
-                    key: const Key('technician-profile-region'),
-                    label: 'State or Region',
-                    value: profile.region,
-                    items: TechnicianProfileProvider.regions,
-                    validator: (_) => null,
-                  ),
                   _textField(
                     key: const Key('technician-profile-address'),
                     initialValue: profile.address,
-                    label: 'Address',
+                    label: 'Address Line 1',
                     icon: Icons.location_on_outlined,
                     keyboardType: TextInputType.streetAddress,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter address line 1'
+                        : null,
+                    onChanged: profile.setAddress,
+                  ),
+                  _textField(
+                    key: const Key('technician-profile-address-line-2'),
+                    initialValue: profile.addressLine2,
+                    label: 'Address Line 2',
+                    icon: Icons.maps_home_work_outlined,
+                    keyboardType: TextInputType.streetAddress,
                     validator: (_) => null,
-                    onChanged: (_) {},
-                    readOnly: true,
+                    onChanged: profile.setAddressLine2,
+                  ),
+                  _textField(
+                    key: const Key('technician-profile-city'),
+                    initialValue: profile.city ?? '',
+                    label: 'City',
+                    icon: Icons.location_city_outlined,
+                    keyboardType: TextInputType.streetAddress,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter city'
+                        : null,
+                    onChanged: (value) => profile.setCity(value),
+                  ),
+                  _textField(
+                    key: const Key('technician-profile-region'),
+                    initialValue: profile.region ?? '',
+                    label: 'State',
+                    icon: Icons.map_outlined,
+                    keyboardType: TextInputType.streetAddress,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter state'
+                        : null,
+                    onChanged: (value) => profile.setRegion(value),
+                  ),
+                  _textField(
+                    key: const Key('technician-profile-country'),
+                    initialValue: profile.country,
+                    label: 'Country',
+                    icon: Icons.public_outlined,
+                    keyboardType: TextInputType.text,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter country'
+                        : null,
+                    onChanged: profile.setCountry,
+                  ),
+                  _textField(
+                    key: const Key('technician-profile-postal-code'),
+                    initialValue: profile.postalCode,
+                    label: 'Postal Code',
+                    icon: Icons.markunread_mailbox_outlined,
+                    keyboardType: TextInputType.text,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter postal code'
+                        : null,
+                    onChanged: profile.setPostalCode,
+                  ),
+                  _textField(
+                    key: const Key('technician-profile-landmark'),
+                    initialValue: profile.landmark,
+                    label: 'Landmark',
+                    icon: Icons.place_outlined,
+                    keyboardType: TextInputType.streetAddress,
+                    validator: (_) => null,
+                    onChanged: profile.setLandmark,
                   ),
                   const SizedBox(height: 4),
                   SizedBox(
@@ -288,32 +343,6 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
     );
   }
 
-  Widget _locationDropdown({
-    required Key key,
-    required String label,
-    required String? value,
-    required List<String> items,
-    required FormFieldValidator<String> validator,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: DropdownButtonFormField<String>(
-        key: key,
-        initialValue: value,
-        onChanged: null,
-        isExpanded: true,
-        style: const TextStyle(color: TechnicianColors.ink, fontSize: 15),
-        iconEnabledColor: TechnicianColors.muted,
-        decoration: _fieldDecoration(label, Icons.location_on_outlined),
-        items: [
-          for (final item in items)
-            DropdownMenuItem(value: item, child: Text(item)),
-        ],
-        validator: validator,
-      ),
-    );
-  }
-
   Widget _dateOfBirthField(TechnicianProfileProvider profile) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -414,7 +443,10 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    await saveAppProfile(context, context.read<TechnicianProfileProvider>());
+    await context.read<TechnicianProfileProvider>().saveProfile(
+      context.read<ProfileApi>(),
+      context.read<AuthSessionProvider>(),
+    );
   }
 
   void _showMessage(String message) {
@@ -428,6 +460,7 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
       '${date.month.toString().padLeft(2, '0')}/${date.year}';
 
   static const _sectionTitleStyle = TextStyle(
+    fontFamily: AppTypography.headingFontFamily,
     color: TechnicianColors.ink,
     fontSize: 16,
     fontWeight: FontWeight.w600,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../shared/network/auth_session_actions.dart';
+import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_actions.dart';
+import '../../shared/auth/change_password_request.dart';
 import '../notifications/distributor_notifications_provider.dart';
 import '../notifications/distributor_notifications_view.dart';
 
@@ -93,6 +95,7 @@ class DistributorProfileOptionsView extends StatelessWidget {
               const Text(
                 'Settings',
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: _ink,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -133,18 +136,15 @@ class DistributorProfileOptionsView extends StatelessWidget {
     }
 
     if (action == _SettingsAction.changePassword) {
-      final submitted = await showModalBottomSheet<bool>(
+      final message = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,
         showDragHandle: true,
         builder: (_) => const _ChangePasswordSheet(),
       );
-      if (context.mounted && submitted == true) {
-        _showMessage(
-          context,
-          'Password change is not connected yet. No changes were made.',
-        );
+      if (context.mounted && message != null) {
+        _showMessage(context, message);
       }
       return;
     }
@@ -157,6 +157,7 @@ class DistributorProfileOptionsView extends StatelessWidget {
         title: const Text(
           'Delete account?',
           style: TextStyle(
+            fontFamily: AppTypography.headingFontFamily,
             color: _ink,
             fontSize: 21,
             fontWeight: FontWeight.w700,
@@ -353,6 +354,8 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
   final _oldPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  String? _errorMessage;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -362,9 +365,24 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      Navigator.of(context).pop(true);
+  Future<void> _submit() async {
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+    try {
+      final message = await submitPasswordChange(
+        context,
+        currentPassword: _oldPasswordController.text,
+        newPassword: _newPasswordController.text,
+        confirmPassword: _confirmPasswordController.text,
+      );
+      if (mounted) Navigator.of(context).pop(message);
+    } on Exception catch (error) {
+      if (mounted) setState(() => _errorMessage = error.toString());
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -383,6 +401,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
               const Text(
                 'Change password',
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: _ink,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -390,9 +409,16 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Password changes are not connected yet.',
+                'Enter your current password, then choose a new one.',
                 style: TextStyle(color: _muted, fontSize: 14),
               ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _errorMessage!,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              ],
               const SizedBox(height: 18),
               _passwordField(
                 key: const Key('distributor-profile-old-password'),
@@ -431,9 +457,15 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
               const SizedBox(height: 18),
               FilledButton(
                 key: const Key('distributor-profile-change-password-submit'),
-                onPressed: _submit,
+                onPressed: _isSubmitting ? null : _submit,
                 style: FilledButton.styleFrom(backgroundColor: _orange),
-                child: const Text('Continue'),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Continue'),
               ),
             ],
           ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import '../home/customer_home_view.dart';
 import '../notifications/notification_list_view.dart';
 import '../notifications/notification_provider.dart';
@@ -25,72 +26,79 @@ class MenuView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<MenuProvider>();
     final unreadCount = context.watch<NotificationProvider>().unreadCount;
+    final userName = context.watch<AuthSessionProvider>().user?.name;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        backgroundColor: AppColors.blue,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [AppColors.mediumBlue, AppColors.blue],
-            ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                _HomeHeader(unreadCount: unreadCount),
-                Expanded(child: _buildSelectedContent(provider.selectedIndex)),
-              ],
-            ),
-          ),
+    return PopScope(
+      canPop: false,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
         ),
-        bottomNavigationBar: ColoredBox(
-          color: AppColors.navy,
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 62,
-              child: Row(
-                children: List.generate(_tabs.length, (index) {
-                  final tab = _tabs[index];
-                  final isSelected = index == provider.selectedIndex;
-                  final color = isSelected
-                      ? AppColors.accent
-                      : AppColors.textMuted;
+        child: Scaffold(
+          backgroundColor: AppColors.blue,
+          body: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.mediumBlue, AppColors.blue],
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  if (provider.selectedIndex == 0)
+                    _HomeHeader(unreadCount: unreadCount, userName: userName),
+                  Expanded(
+                    child: _buildSelectedContent(provider.selectedIndex),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          bottomNavigationBar: ColoredBox(
+            color: AppColors.navy,
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 62,
+                child: Row(
+                  children: List.generate(_tabs.length, (index) {
+                    final tab = _tabs[index];
+                    final isSelected = index == provider.selectedIndex;
+                    final color = isSelected
+                        ? AppColors.accent
+                        : AppColors.textMuted;
 
-                  return Expanded(
-                    child: InkWell(
-                      key: Key('menu-tab-$index'),
-                      onTap: () =>
-                          context.read<MenuProvider>().selectTab(index),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(tab.icon, color: color, size: 23),
-                          const SizedBox(height: 3),
-                          Text(
-                            tab.label,
-                            style: TextStyle(
-                              color: color,
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w500
-                                  : FontWeight.w400,
+                    return Expanded(
+                      child: InkWell(
+                        key: Key('menu-tab-$index'),
+                        onTap: () =>
+                            context.read<MenuProvider>().selectTab(index),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(tab.icon, color: color, size: 23),
+                            const SizedBox(height: 3),
+                            Text(
+                              tab.label,
+                              style: TextStyle(
+                                color: color,
+                                fontSize: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -117,12 +125,15 @@ class MenuView extends StatelessWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.unreadCount});
+  const _HomeHeader({required this.unreadCount, required this.userName});
 
   final int unreadCount;
+  final String? userName;
 
   @override
   Widget build(BuildContext context) {
+    final displayName = userName?.trim();
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 16, 0),
       child: Row(
@@ -145,8 +156,10 @@ class _HomeHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Good Morning, Jenny',
+                Text(
+                  displayName == null || displayName.isEmpty
+                      ? 'Welcome'
+                      : 'Good Morning, $displayName',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:telegas/shared/network/api_client.dart';
+import 'package:telegas/views/shared/api/api_client.dart';
 
-ApiClient createFakeApiClient() {
+ApiClient createFakeApiClient({bool customerHomepageHasPurchase = false}) {
   return ApiClient(
     client: MockClient((request) async {
       final path = request.url.path;
@@ -49,12 +49,20 @@ ApiClient createFakeApiClient() {
         );
       }
 
+      if (path == '/api/v1/app/auth/change-password') {
+        return http.Response(
+          '{"status":true,"message":"Password changed successfully."}',
+          200,
+        );
+      }
+
       if (path == '/api/v1/app/profile' && request.method == 'GET') {
         return http.Response(
           jsonEncode({
             'status': true,
             'data': {
               'name': 'Test User',
+              'email': 'test@example.com',
               'phone': '+233200000000',
               'gender': 'Male',
               'date_of_birth': '1994-06-12',
@@ -67,6 +75,100 @@ ApiClient createFakeApiClient() {
       if (path == '/api/v1/app/profile' && request.method == 'PATCH') {
         return http.Response(
           '{"status":true,"message":"Profile updated."}',
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/customer/homepage' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Customer homepage packages retrieved successfully.',
+            'data': {
+              'purchased': customerHomepageHasPurchase
+                  ? [
+                      {
+                        'package_id': 26,
+                        'name': 'Gas',
+                        'description': 'Gas monitoring.',
+                        'price': 469,
+                        'currency': 'GHS',
+                        'billing_cycle': 'MONTHLY',
+                        'service_type': 'GAS',
+                        'service_name': 'Gas',
+                        'included_services': ['Low-gas alerts'],
+                        'subscription_id': 45,
+                        'status': 'ACTIVE',
+                        'days_remaining': 31,
+                        'iot_device': {
+                          'id': 18,
+                          'mopeka_device_id': '18944',
+                          'name': 'Kojo-LPG1',
+                          'mac_address': 'c3:cb:53:17:99:5d',
+                          'location': {'address': 'Accra, Ghana'},
+                          'telemetry': {
+                            'battery_voltage': 2.97,
+                            'battery_status': 'MODERATE',
+                            'signal_quality_percent': 100,
+                            'quality_threshold': 20,
+                            'calculated_percentage': 10.74,
+                            'raw_level_cm': 8.65,
+                            'reading_timestamp': '2026-12-15T11:59:33+00:00',
+                          },
+                        },
+                      },
+                      {
+                        'package_id': 28,
+                        'name': 'Gas + Water',
+                        'description': 'Combined gas and water monitoring.',
+                        'price': 749,
+                        'currency': 'GHS',
+                        'billing_cycle': 'MONTHLY',
+                        'service_type': 'GAS_WATER',
+                        'service_name': 'Gas + Water',
+                        'included_services': ['Combined utility alerts'],
+                        'subscription_id': 46,
+                        'status': 'ACTIVE',
+                        'days_remaining': 20,
+                        'iot_device': {
+                          'id': 19,
+                          'mopeka_device_id': '20000',
+                          'name': 'Combined-Utility',
+                          'mac_address': null,
+                          'location': {'address': 'Tema, Ghana'},
+                          'telemetry': {
+                            'battery_voltage': 3.1,
+                            'battery_status': 'GOOD',
+                            'signal_quality_percent': 85,
+                            'quality_threshold': 20,
+                            'calculated_percentage': 80,
+                            'raw_level_cm': 44.5,
+                            'reading_timestamp': '2026-12-15T12:30:00+00:00',
+                          },
+                        },
+                      },
+                    ]
+                  : [],
+              'not_purchased': [
+                {
+                  'package_id': 27,
+                  'name': 'Water',
+                  'description':
+                      'Stay informed about your water supply and tank levels.',
+                  'price': 349,
+                  'currency': 'GHS',
+                  'billing_cycle': 'MONTHLY',
+                  'service_type': 'WATER',
+                  'service_name': 'Water',
+                  'included_services': [
+                    'Smart tank monitoring',
+                    'Supply level alerts',
+                    'Water delivery requests',
+                  ],
+                },
+              ],
+            },
+          }),
           200,
         );
       }

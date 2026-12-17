@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/network/auth_session_actions.dart';
+import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_actions.dart';
 import '../shared/technician_widgets.dart';
 
 class TechnicianProfileOptionsView extends StatelessWidget {
@@ -84,6 +85,7 @@ class TechnicianProfileOptionsView extends StatelessWidget {
               const Text(
                 'Settings',
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: TechnicianColors.ink,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,

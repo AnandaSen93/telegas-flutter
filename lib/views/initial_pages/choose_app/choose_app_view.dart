@@ -25,6 +25,13 @@ class ChooseAppView extends StatelessWidget {
       iconBackground: Color(0xFFF1F6FC),
     ),
     _WorkspaceOption(
+      name: ChooseAppProvider.estateManagerApp,
+      description: 'Referrals, earnings and estates',
+      icon: Icons.apartment_outlined,
+      iconColor: Color(0xFFE8894D),
+      iconBackground: Color(0xFFFFF1E8),
+    ),
+    _WorkspaceOption(
       name: ChooseAppProvider.distributorApp,
       description: 'Orders, dispatch and your team',
       icon: Icons.local_shipping_outlined,
