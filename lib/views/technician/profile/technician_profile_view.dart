@@ -10,8 +10,6 @@ import '../shared/technician_widgets.dart';
 import 'technician_profile_options_view.dart';
 import 'technician_profile_provider.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class TechnicianProfileView extends StatefulWidget {
   const TechnicianProfileView({super.key});
 

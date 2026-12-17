@@ -325,8 +325,9 @@ class _PurchasedProductSelector extends StatelessWidget {
       for (final package in packages) {
         if (_utilityForPackage(package) != utility) continue;
         firstMatch ??= package;
-        if (package.selectionKey == selectedPackage.selectionKey)
+        if (package.selectionKey == selectedPackage.selectionKey) {
           return package;
+        }
       }
       return firstMatch;
     }

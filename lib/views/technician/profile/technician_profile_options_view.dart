@@ -4,8 +4,6 @@ import '../../../shared/theme/app_design.dart';
 import '../../shared/auth/auth_session_actions.dart';
 import '../shared/technician_widgets.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class TechnicianProfileOptionsView extends StatelessWidget {
   const TechnicianProfileOptionsView({super.key});
 

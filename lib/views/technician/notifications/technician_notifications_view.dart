@@ -5,8 +5,6 @@ import '../../../shared/theme/app_design.dart';
 import '../shared/technician_widgets.dart';
 import 'technician_notifications_provider.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class TechnicianNotificationsView extends StatelessWidget {
   const TechnicianNotificationsView({super.key});
 

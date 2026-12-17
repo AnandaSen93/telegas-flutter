@@ -4,8 +4,6 @@ import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_customers_provider.dart';
 import '../profile/referral_affiliate_profile_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class ReferralAffiliateAddCustomerSheet extends StatefulWidget {
   const ReferralAffiliateAddCustomerSheet({super.key, this.customer});
 

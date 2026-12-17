@@ -9,8 +9,6 @@ import '../referrals/referral_affiliate_referrals_view.dart';
 import 'referral_affiliate_home_provider.dart';
 import '../widgets/referral_affiliate_referral_card.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class ReferralAffiliateHomeView extends StatelessWidget {
   const ReferralAffiliateHomeView({super.key});
 

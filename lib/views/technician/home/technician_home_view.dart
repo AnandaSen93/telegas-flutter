@@ -6,8 +6,6 @@ import '../../../shared/models/job_status.dart';
 import '../jobs/technician_jobs_provider.dart';
 import '../shared/technician_widgets.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class TechnicianHomeView extends StatelessWidget {
   const TechnicianHomeView({super.key});
 

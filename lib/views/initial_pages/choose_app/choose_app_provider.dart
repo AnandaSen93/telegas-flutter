@@ -6,7 +6,6 @@ class ChooseAppProvider extends ChangeNotifier {
   static const estateManagerApp = 'Estate Manager';
   static const distributorApp = 'Distributor';
   static const technicianApp = 'Technician';
- 
 
   static const availableApps = [
     customerApp,
@@ -14,7 +13,6 @@ class ChooseAppProvider extends ChangeNotifier {
     estateManagerApp,
     distributorApp,
     technicianApp,
-   
   ];
 
   String? _selectedApp;

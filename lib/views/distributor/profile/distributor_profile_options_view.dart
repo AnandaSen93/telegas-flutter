@@ -7,8 +7,6 @@ import '../../shared/auth/change_password_request.dart';
 import '../notifications/distributor_notifications_provider.dart';
 import '../notifications/distributor_notifications_view.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class DistributorProfileOptionsView extends StatelessWidget {
   const DistributorProfileOptionsView({super.key});
 

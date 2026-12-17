@@ -21,7 +21,6 @@ class CustomerHomeProvider extends ChangeNotifier {
   int _purchaseGeneration = 0;
   int? _purchasingPackageId;
 
-
   bool get hasPurchasedProducts => _hasPurchasedProducts;
   bool get isLoadingHomepage => _isLoadingHomepage;
   bool get hasLoadedHomepage => _hasLoadedHomepage;

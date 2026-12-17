@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_design.dart';
 import '../profile/estate_partner_profile_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class EstatePartnerAddCustomerView extends StatefulWidget {
   const EstatePartnerAddCustomerView({
     super.key,

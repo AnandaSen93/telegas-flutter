@@ -87,8 +87,14 @@ class _MyAppState extends State<MyApp> {
                   } on AuthSessionStorageException {
                     // Return to login even if secure storage could not be cleared.
                   }
+                  if (!mounted) return;
+
                   final context = _navigatorKey.currentContext;
-                  if (context != null) clearCustomerSessionData(context);
+
+                  if (context != null && context.mounted) {
+                    clearCustomerSessionData(context);
+                  }
+
                   _navigatorKey.currentState?.pushNamedAndRemoveUntil(
                     '/login',
                     (route) => false,

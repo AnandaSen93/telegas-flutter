@@ -1,6 +1,5 @@
 class ApiEndpoints {
-
-    // test changes 
+  // test changes
   ApiEndpoints._();
 
   static const apiPrefix = '/api/v1';

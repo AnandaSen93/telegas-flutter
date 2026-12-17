@@ -5,8 +5,6 @@ import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_add_customer_sheet.dart';
 import 'referral_affiliate_customers_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class ReferralAffiliateCustomersView extends StatelessWidget {
   const ReferralAffiliateCustomersView({super.key});
 

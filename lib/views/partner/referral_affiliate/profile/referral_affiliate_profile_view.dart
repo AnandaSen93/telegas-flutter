@@ -10,8 +10,6 @@ import '../../../shared/profile/profile_api.dart';
 import 'referral_affiliate_profile_provider.dart';
 import 'referral_affiliate_profile_options_view.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class ReferralAffiliateProfileView extends StatefulWidget {
   const ReferralAffiliateProfileView({super.key});
 
