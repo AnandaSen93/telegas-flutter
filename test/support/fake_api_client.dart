@@ -4,7 +4,35 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:telegas/views/shared/api/api_client.dart';
 
-ApiClient createFakeApiClient({bool customerHomepageHasPurchase = false}) {
+ApiClient createFakeApiClient({
+  bool customerHomepageHasPurchase = false,
+  bool customerHomepageHasLatestOrder = false,
+}) {
+  Map<String, Object?> fakeOrder(
+    int id,
+    String orderNumber,
+    String itemName,
+    String status,
+  ) {
+    return {
+      'id': id,
+      'order_number': orderNumber,
+      'order_type': 'SUBSCRIPTION',
+      'total_amount': 349,
+      'currency': 'GHS',
+      'payment_status': 'PAID',
+      'order_status': status,
+      'delivery_status': status,
+      'item_summary': {
+        'item_name': itemName,
+        'sku': itemName.toLowerCase().replaceAll(' ', '-'),
+        'quantity': 1,
+        'item_count': 1,
+      },
+      'created_at': '2026-12-17T05:05:09',
+    };
+  }
+
   return ApiClient(
     client: MockClient((request) async {
       final path = request.url.path;
@@ -75,6 +103,25 @@ ApiClient createFakeApiClient({bool customerHomepageHasPurchase = false}) {
       if (path == '/api/v1/app/profile' && request.method == 'PATCH') {
         return http.Response(
           '{"status":true,"message":"Profile updated."}',
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/orders' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Customer orders retrieved successfully.',
+            'data': {
+              'items': [
+                fakeOrder(1001, 'TG-ORD-1001', '250 Gal', 'ON_THE_WAY'),
+                fakeOrder(1002, 'TG-ORD-1002', 'Water Supply', 'ACCEPTED'),
+                fakeOrder(1003, 'TG-ORD-1003', 'Water Supply', 'REQUESTED'),
+                fakeOrder(996, 'TG-ORD-0996', '250 Gal', 'COMPLETED'),
+              ],
+              'total': 4,
+            },
+          }),
           200,
         );
       }
@@ -167,6 +214,29 @@ ApiClient createFakeApiClient({bool customerHomepageHasPurchase = false}) {
                   ],
                 },
               ],
+              'latest_order': customerHomepageHasLatestOrder
+                  ? {
+                      'id': 95,
+                      'order_number': 'TG-ORD-00095',
+                      'order_type': 'SUBSCRIPTION',
+                      'total_amount': 349,
+                      'currency': 'GHS',
+                      'payment_status': 'PAID',
+                      'order_status': 'COMPLETED',
+                      'delivery_status': 'COMPLETED',
+                      'delivery_note':
+                          'Backfilled existing pre-migration order as COMPLETED',
+                      'distributor_id': null,
+                      'technician_id': null,
+                      'item_summary': {
+                        'item_name': 'Water',
+                        'sku': 'water',
+                        'quantity': 1,
+                        'item_count': 1,
+                      },
+                      'created_at': '2026-12-17T05:05:09',
+                    }
+                  : null,
             },
           }),
           200,

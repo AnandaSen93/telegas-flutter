@@ -33,6 +33,11 @@ class CustomerHomeApi {
         data['not_purchased'],
         'data.not_purchased',
       ).map(CustomerHomePackage.fromJson).toList(growable: false),
+      latestOrder: data['latest_order'] == null
+          ? null
+          : CustomerHomeOrder.fromJson(
+              _objectMap(data['latest_order'], 'data.latest_order'),
+            ),
     );
   }
 
@@ -88,10 +93,84 @@ class CustomerHomeResponse {
   const CustomerHomeResponse({
     required this.purchased,
     required this.notPurchased,
+    required this.latestOrder,
   });
 
   final List<CustomerHomePackage> purchased;
   final List<CustomerHomePackage> notPurchased;
+  final CustomerHomeOrder? latestOrder;
+}
+
+class CustomerHomeOrder {
+  const CustomerHomeOrder({
+    required this.id,
+    required this.orderNumber,
+    required this.orderType,
+    required this.totalAmount,
+    required this.currency,
+    required this.paymentStatus,
+    required this.orderStatus,
+    required this.deliveryStatus,
+    required this.deliveryNote,
+    required this.itemSummary,
+    required this.createdAt,
+  });
+
+  factory CustomerHomeOrder.fromJson(Map<String, Object?> json) {
+    return CustomerHomeOrder(
+      id: _requiredInt(json, 'id'),
+      orderNumber: _requiredString(json, 'order_number'),
+      orderType: _requiredString(json, 'order_type'),
+      totalAmount: _requiredNum(json, 'total_amount'),
+      currency: _requiredString(json, 'currency'),
+      paymentStatus: _requiredString(json, 'payment_status'),
+      orderStatus: _requiredString(json, 'order_status'),
+      deliveryStatus: _requiredString(json, 'delivery_status'),
+      deliveryNote: _nullableString(json, 'delivery_note'),
+      itemSummary: CustomerHomeOrderItemSummary.fromJson(
+        _objectMap(json['item_summary'], 'item_summary'),
+      ),
+      createdAt: _requiredString(json, 'created_at'),
+    );
+  }
+
+  final int id;
+  final String orderNumber;
+  final String orderType;
+  final num totalAmount;
+  final String currency;
+  final String paymentStatus;
+  final String orderStatus;
+  final String deliveryStatus;
+  final String? deliveryNote;
+  final CustomerHomeOrderItemSummary itemSummary;
+  final String createdAt;
+
+  String get formattedTotal =>
+      '${currency == 'GHS' ? 'GH¢' : currency} ${totalAmount.toStringAsFixed(0)}';
+}
+
+class CustomerHomeOrderItemSummary {
+  const CustomerHomeOrderItemSummary({
+    required this.itemName,
+    required this.sku,
+    required this.quantity,
+    required this.itemCount,
+  });
+
+  factory CustomerHomeOrderItemSummary.fromJson(Map<String, Object?> json) {
+    return CustomerHomeOrderItemSummary(
+      itemName: _requiredString(json, 'item_name'),
+      sku: _requiredString(json, 'sku'),
+      quantity: _requiredInt(json, 'quantity'),
+      itemCount: _requiredInt(json, 'item_count'),
+    );
+  }
+
+  final String itemName;
+  final String sku;
+  final int quantity;
+  final int itemCount;
 }
 
 class CustomerHomePackage {
@@ -250,6 +329,15 @@ int? _optionalInt(Object? value) => value is int
     : value is num
     ? value.toInt()
     : null;
+
+String? _nullableString(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is! String) {
+    throw FormatException('Expected "$key" to be a string or null.');
+  }
+  return value;
+}
 
 num _requiredNum(Map<String, Object?> json, String key) {
   final value = _optionalNum(json[key]);

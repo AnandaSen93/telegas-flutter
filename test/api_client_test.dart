@@ -11,6 +11,7 @@ import 'package:telegas/views/initial_pages/register/register_api.dart';
 import 'package:telegas/views/initial_pages/otp_verification/otp_verification_api.dart';
 import 'package:telegas/views/customer/home/customer_home_api.dart';
 import 'package:telegas/views/customer/home/customer_home_provider.dart';
+import 'package:telegas/views/customer/orders/customer_orders_api.dart';
 import 'package:telegas/views/customer/profile/customer_api.dart';
 import 'package:telegas/views/distributor/profile/distributor_api.dart';
 import 'package:telegas/views/shared/profile/profile_api.dart';
@@ -72,6 +73,27 @@ void main() {
                   'included_services': ['Supply level alerts'],
                 },
               ],
+              'latest_order': {
+                'id': 95,
+                'order_number': 'TG-ORD-00095',
+                'order_type': 'SUBSCRIPTION',
+                'total_amount': 349,
+                'currency': 'GHS',
+                'payment_status': 'PAID',
+                'order_status': 'COMPLETED',
+                'delivery_status': 'COMPLETED',
+                'delivery_note':
+                    'Backfilled existing pre-migration order as COMPLETED',
+                'distributor_id': null,
+                'technician_id': null,
+                'item_summary': {
+                  'item_name': 'Water',
+                  'sku': 'water',
+                  'quantity': 1,
+                  'item_count': 1,
+                },
+                'created_at': '2026-12-17T05:05:09',
+              },
             },
           }),
           200,
@@ -95,6 +117,57 @@ void main() {
       );
       expect(response.purchased.single.device?.batteryVoltage, '2.97 V');
       expect(response.notPurchased.single.name, 'Water');
+      expect(response.latestOrder?.orderNumber, 'TG-ORD-00095');
+      expect(response.latestOrder?.formattedTotal, 'GH¢ 349');
+      expect(response.latestOrder?.itemSummary.itemName, 'Water');
+      client.close();
+    },
+  );
+
+  test(
+    'customer orders fetch uses the authenticated orders endpoint',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/api/v1/app/orders');
+        expect(request.headers['authorization'], 'Bearer session-token');
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Customer orders retrieved successfully.',
+            'data': {
+              'items': [
+                {
+                  'id': 95,
+                  'order_number': 'TG-ORD-00095',
+                  'order_status': 'COMPLETED',
+                  'delivery_status': 'COMPLETED',
+                  'item_summary': {
+                    'item_name': 'Water',
+                    'sku': 'water',
+                    'quantity': 1,
+                    'item_count': 1,
+                  },
+                },
+              ],
+              'total': 1,
+            },
+          }),
+          200,
+        );
+      });
+      final api = CustomerOrdersApi(
+        ApiClient(
+          client: client,
+          baseUri: Uri.parse('https://api.example.com'),
+        ),
+      );
+
+      final orders = await api.getOrders(accessToken: 'session-token');
+
+      expect(orders.single.id, 'TG-ORD-00095');
+      expect(orders.single.productName, 'Water');
+      expect(orders.single.statusLabel, 'Completed');
       client.close();
     },
   );
@@ -179,6 +252,7 @@ void main() {
     final provider = CustomerHomeProvider();
 
     await provider.loadHomepage(api, accessToken: 'session-token');
+    expect(provider.latestOrder, isNull);
     await provider.assignMacAddress(
       api,
       packageKey: '1',

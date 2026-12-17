@@ -26,6 +26,7 @@ class ApiEndpoints {
   static const customers = '$apiPrefix/app/customers';
   static String customerById(int customerId) => '$customers/$customerId';
   static const customerHomepage = '$apiPrefix/app/customer/homepage';
+  static const customerOrders = '$apiPrefix/app/orders';
   static const customerSubscriptionPurchase =
       '$apiPrefix/app/subscriptions/purchase';
   static const customerIotDeviceAssign = '$apiPrefix/app/iot/devices/assign';

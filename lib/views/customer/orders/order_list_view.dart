@@ -3,16 +3,42 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../shared/api/api_exception.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import 'customer_order_card.dart';
+import 'customer_orders_api.dart';
 import 'customer_orders_provider.dart';
 
-class OrderListView extends StatelessWidget {
+class OrderListView extends StatefulWidget {
   const OrderListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final orders = context.watch<CustomerOrdersProvider>().orders;
+  State<OrderListView> createState() => _OrderListViewState();
+}
 
+class _OrderListViewState extends State<OrderListView> {
+  Future<List<CustomerOrder>>? _orders;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _orders ??= _loadOrders();
+  }
+
+  Future<List<CustomerOrder>> _loadOrders() {
+    return context.read<CustomerOrdersApi>().getOrders(
+      accessToken: context.read<AuthSessionProvider>().accessToken,
+    );
+  }
+
+  void _retry() {
+    setState(() {
+      _orders = _loadOrders();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.blue,
       body: DecoratedBox(
@@ -57,20 +83,74 @@ class OrderListView extends StatelessWidget {
                   style: AppTypography.description,
                 ),
               ),
-              Expanded(
-                child: ListView.separated(
-                  key: const Key('customer-order-list'),
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-                  itemCount: orders.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
-                  itemBuilder: (context, index) =>
-                      CustomerOrderCard(order: orders[index]),
-                ),
-              ),
+              Expanded(child: _buildOrderList()),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildOrderList() {
+    final orders = _orders;
+    if (orders == null) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.accent),
+      );
+    }
+
+    return FutureBuilder<List<CustomerOrder>>(
+      future: orders,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.accent),
+          );
+        }
+        if (snapshot.hasError) {
+          final error = snapshot.error;
+          final message = error is ApiException
+              ? error.message
+              : error.toString();
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.description,
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    key: const Key('orders-retry'),
+                    onPressed: _retry,
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final items = snapshot.data ?? const <CustomerOrder>[];
+        if (items.isEmpty) {
+          return const Center(
+            child: Text('No orders yet.', style: AppTypography.description),
+          );
+        }
+
+        return ListView.separated(
+          key: const Key('customer-order-list'),
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 16),
+          itemBuilder: (context, index) =>
+              CustomerOrderCard(order: items[index]),
+        );
+      },
     );
   }
 }

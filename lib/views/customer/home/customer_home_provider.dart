@@ -12,6 +12,7 @@ class CustomerHomeProvider extends ChangeNotifier {
   String? _homepageError;
   List<CustomerHomePackage> _purchasedPackages = const [];
   List<CustomerHomePackage> _availablePackages = const [];
+  CustomerHomeOrder? _latestOrder;
   String _selectedPackageFilter = 'All';
   double _remainingPercentage = 0;
   String? _selectedPackageKey;
@@ -29,6 +30,7 @@ class CustomerHomeProvider extends ChangeNotifier {
       List.unmodifiable(_purchasedPackages);
   List<CustomerHomePackage> get availablePackages =>
       List.unmodifiable(_availablePackages);
+  CustomerHomeOrder? get latestOrder => _latestOrder;
   String get selectedPackageFilter => _selectedPackageFilter;
   double get remainingPercentage => _remainingPercentage;
   String? get selectedPackageKey => _selectedPackageKey;
@@ -72,6 +74,7 @@ class CustomerHomeProvider extends ChangeNotifier {
       if (loadGeneration != _loadGeneration) return;
       _purchasedPackages = response.purchased;
       _availablePackages = response.notPurchased;
+      _latestOrder = response.latestOrder;
       _hasPurchasedProducts = _purchasedPackages.isNotEmpty;
       _devicesByPackage
         ..clear()
@@ -186,6 +189,7 @@ class CustomerHomeProvider extends ChangeNotifier {
     _homepageError = null;
     _purchasedPackages = const [];
     _availablePackages = const [];
+    _latestOrder = null;
     _selectedPackageFilter = 'All';
     _remainingPercentage = 0;
     _selectedPackageKey = null;

@@ -15,7 +15,7 @@ import 'views/customer/home/customer_home_api.dart';
 import 'views/customer/menu/menu_provider.dart';
 import 'views/customer/menu/menu_view.dart';
 import 'views/customer/notifications/notification_provider.dart';
-import 'views/customer/orders/customer_orders_provider.dart';
+import 'views/customer/orders/customer_orders_api.dart';
 import 'views/customer/others/others_provider.dart';
 import 'views/customer/profile/customer_profile_provider.dart';
 import 'views/customer/services/customer_services_provider.dart';
@@ -115,6 +115,9 @@ class _MyAppState extends State<MyApp> {
         Provider<CustomerHomeApi>(
           create: (context) => CustomerHomeApi(context.read<ApiClient>()),
         ),
+        Provider<CustomerOrdersApi>(
+          create: (context) => CustomerOrdersApi(context.read<ApiClient>()),
+        ),
         Provider<ProfileApi>(
           create: (context) => ProfileApi(context.read<ApiClient>()),
         ),
@@ -130,7 +133,6 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider(create: (_) => CustomerServicesProvider()),
         ChangeNotifierProvider(create: (_) => CustomerProfileProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
-        Provider(create: (_) => const CustomerOrdersProvider()),
         Provider(create: (_) => const OthersProvider()),
       ],
       child: MaterialApp(

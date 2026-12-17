@@ -7,6 +7,7 @@ class CustomerOrder {
     required this.status,
     required this.statusMessage,
     required this.estimatedDelivery,
+    this.subtitle,
   });
 
   final String id;
@@ -14,6 +15,48 @@ class CustomerOrder {
   final JobStatus status;
   final String statusMessage;
   final String estimatedDelivery;
+  final String? subtitle;
+
+  factory CustomerOrder.fromOrderData({
+    required int orderId,
+    required String orderNumber,
+    required String itemName,
+    required String orderStatus,
+    required String deliveryStatus,
+  }) {
+    final normalizedStatus = '$orderStatus $deliveryStatus'
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z]+'), '_');
+    final status =
+        normalizedStatus.contains('COMPLETED') ||
+            normalizedStatus.contains('DELIVERED')
+        ? JobStatus.completed
+        : normalizedStatus.contains('ON_THE_WAY') ||
+              normalizedStatus.contains('IN_TRANSIT') ||
+              normalizedStatus.contains('OUT_FOR_DELIVERY')
+        ? JobStatus.onTheWay
+        : normalizedStatus.contains('ACCEPTED') ||
+              normalizedStatus.contains('PROCESSING') ||
+              normalizedStatus.contains('CONFIRMED')
+        ? JobStatus.accepted
+        : JobStatus.requested;
+
+    return CustomerOrder(
+      id: orderNumber,
+      productName: itemName,
+      status: status,
+      statusMessage: switch (status) {
+        JobStatus.requested => 'Your request has been received',
+        JobStatus.accepted => 'Your order is being prepared',
+        JobStatus.onTheWay => 'Driver is on the way',
+        JobStatus.completed => 'Order delivered successfully',
+      },
+      estimatedDelivery: status == JobStatus.completed
+          ? 'Delivered'
+          : 'ETA unavailable',
+      subtitle: 'Telegas (ID: $orderId)',
+    );
+  }
 
   String get statusLabel => status.label;
 

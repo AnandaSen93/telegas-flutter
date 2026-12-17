@@ -50,7 +50,7 @@ class CustomerOrderCard extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            '${order.id} · Telegas (ID: 953)',
+            '${order.id} · ${order.subtitle ?? 'Telegas (ID: 953)'}',
             style: AppTypography.cardDescription,
           ),
           const SizedBox(height: 12),

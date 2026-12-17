@@ -9,6 +9,8 @@ import 'package:telegas/views/shared/auth/auth_session_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_response.dart';
 import 'package:telegas/views/customer/home/customer_home_provider.dart';
 import 'package:telegas/views/customer/home/customer_home_api.dart';
+import 'package:telegas/views/customer/home/customer_home_view.dart';
+import 'package:telegas/views/customer/orders/customer_orders_api.dart';
 import 'package:telegas/views/customer/menu/menu_provider.dart';
 import 'package:telegas/views/customer/menu/menu_view.dart';
 import 'package:telegas/views/customer/notifications/notification_list_view.dart';
@@ -596,6 +598,49 @@ void main() {
     },
   );
 
+  testWidgets('customer home displays the latest order from the API', (
+    tester,
+  ) async {
+    final session = AuthSessionProvider();
+    await session.save(
+      const LoginData(
+        accessToken: 'test-access-token',
+        tokenType: 'bearer',
+        user: LoginUser(
+          id: 1,
+          name: 'Test User',
+          email: 'test@example.com',
+          phone: '+233200000000',
+          userType: 'CUSTOMER',
+          status: 'ACTIVE',
+        ),
+        affiliateProfile: null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<CustomerHomeApi>(
+            create: (_) => CustomerHomeApi(
+              createFakeApiClient(customerHomepageHasLatestOrder: true),
+            ),
+          ),
+          ChangeNotifierProvider<AuthSessionProvider>.value(value: session),
+          ChangeNotifierProvider(create: (_) => MenuProvider()),
+          ChangeNotifierProvider(create: (_) => CustomerHomeProvider()),
+        ],
+        child: const MaterialApp(home: Scaffold(body: CustomerHomeView())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Orders'), findsOneWidget);
+    expect(find.byKey(const Key('home-latest-order-card')), findsOneWidget);
+    expect(find.text('TG-ORD-00095'), findsOneWidget);
+    expect(find.text('GH¢ 349'), findsWidgets);
+  });
+
   testWidgets('Refill Now opens the Services footer tab', (tester) async {
     final session = AuthSessionProvider();
     await session.save(
@@ -634,6 +679,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('home-latest-order-card')), findsNothing);
     await tester.ensureVisible(find.byKey(const Key('home-refill-now')));
     await tester.tap(find.byKey(const Key('home-refill-now')));
     await tester.pumpAndSettle();
@@ -664,8 +710,14 @@ void main() {
           ),
           Provider<CustomerHomeApi>(
             create: (_) => CustomerHomeApi(
-              createFakeApiClient(customerHomepageHasPurchase: true),
+              createFakeApiClient(
+                customerHomepageHasPurchase: true,
+                customerHomepageHasLatestOrder: true,
+              ),
             ),
+          ),
+          Provider<CustomerOrdersApi>(
+            create: (_) => CustomerOrdersApi(createFakeApiClient()),
           ),
           ChangeNotifierProvider(
             create: (_) => AuthSessionProvider()

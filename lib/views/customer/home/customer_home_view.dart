@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../../shared/theme/app_design.dart';
 import '../../shared/api/api_exception.dart';
 import '../../shared/auth/auth_session_provider.dart';
+import '../orders/customer_order_card.dart';
+import '../orders/customer_orders_provider.dart';
 import '../orders/order_list_view.dart';
 import '../menu/menu_provider.dart';
 import 'customer_home_api.dart';
@@ -129,6 +131,14 @@ class _CustomerHomeViewState extends State<CustomerHomeView> {
                   packages: provider.availablePackages,
                   onPackagePurchased: _returnToProductDashboard,
                 ),
+              if (provider.latestOrder case final latestOrder?) ...[
+                const SizedBox(height: 26),
+                _HomeOrderSection(order: latestOrder),
+              ],
+              if (provider.hasPurchasedProducts && !_showOtherProducts) ...[
+                const SizedBox(height: 20),
+                const _CustomerGuideCard(),
+              ],
             ],
           ),
         ),
@@ -668,7 +678,25 @@ class _PurchasedHome extends StatelessWidget {
           title: 'Request Service',
           onTap: () => _openServices(context),
         ),
-        const SizedBox(height: 26),
+      ],
+    );
+  }
+
+  static void _openServices(BuildContext context) {
+    context.read<MenuProvider>().selectTab(1);
+  }
+}
+
+class _HomeOrderSection extends StatelessWidget {
+  const _HomeOrderSection({required this.order});
+
+  final CustomerHomeOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -688,13 +716,19 @@ class _PurchasedHome extends StatelessWidget {
             ),
           ],
         ),
-        const _CustomerGuideCard(),
+        const SizedBox(height: 4),
+        CustomerOrderCard(
+          key: const Key('home-latest-order-card'),
+          order: CustomerOrder.fromOrderData(
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            itemName: order.itemSummary.itemName,
+            orderStatus: order.orderStatus,
+            deliveryStatus: order.deliveryStatus,
+          ),
+        ),
       ],
     );
-  }
-
-  static void _openServices(BuildContext context) {
-    context.read<MenuProvider>().selectTab(1);
   }
 }
 
