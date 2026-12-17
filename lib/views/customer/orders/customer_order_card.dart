@@ -44,7 +44,6 @@ class CustomerOrderCard extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTypography.headingFontFamily,
               color: AppColors.white,
-              fontFamily: AppTypography.headingFontFamily,
               fontSize: 26,
               fontWeight: FontWeight.w700,
             ),

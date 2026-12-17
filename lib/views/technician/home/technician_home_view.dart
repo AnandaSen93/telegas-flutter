@@ -208,7 +208,6 @@ class _SummaryMetric extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
                 color: Colors.white,
-                fontFamily: AppTypography.headingFontFamily,
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
               ),

@@ -63,7 +63,6 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: TechnicianColors.ink,
-                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
@@ -92,7 +91,6 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: TechnicianColors.ink,
-                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                     ),

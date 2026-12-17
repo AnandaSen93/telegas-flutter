@@ -45,7 +45,6 @@ class EstatePartnerHomeView extends StatelessWidget {
               style: TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
-                fontFamily: AppTypography.headingFontFamily,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
               ),
@@ -92,7 +91,6 @@ class EstatePartnerHomeView extends StatelessWidget {
               style: TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
-                fontFamily: AppTypography.headingFontFamily,
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
@@ -254,7 +252,6 @@ class _DashboardHeader extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: Color(0xFF1F3448),
-                  fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),

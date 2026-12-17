@@ -28,51 +28,48 @@ class EstatePartnerMenuView extends StatelessWidget {
         .watch<EstatePartnerMenuProvider>()
         .selectedIndex;
 
-    return PopScope(
-      canPop: false,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
-        child: Scaffold(
-          backgroundColor: _backgroundColor,
-          body: selectedIndex == 0
-              ? const EstatePartnerHomeView()
-              : selectedIndex == 1
-              ? const EstatePartnerUnitsView()
-              : selectedIndex == 2
-              ? const EstatePartnerEarningsView()
-              : selectedIndex == 3
-              ? const EstatePartnerProfileView()
-              : const SafeArea(child: SizedBox.expand()),
-          bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(22, 0, 22, 18),
-            child: Container(
-              height: 70,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(26),
-              ),
-              child: Row(
-                children: [
-                  for (var index = 0; index < _tabs.length; index++)
-                    Expanded(
-                      child: _EstatePartnerNavigationItem(
-                        key: Key('estate-partner-menu-tab-$index'),
-                        tab: _tabs[index],
-                        selected: index == selectedIndex,
-                        selectedColor: _selectedColor,
-                        inactiveColor: _inactiveColor,
-                        onTap: () => context
-                            .read<EstatePartnerMenuProvider>()
-                            .selectTab(index),
-                      ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: _backgroundColor,
+        body: selectedIndex == 0
+            ? const EstatePartnerHomeView()
+            : selectedIndex == 1
+            ? const EstatePartnerUnitsView()
+            : selectedIndex == 2
+            ? const EstatePartnerEarningsView()
+            : selectedIndex == 3
+            ? const EstatePartnerProfileView()
+            : const SafeArea(child: SizedBox.expand()),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+          child: Container(
+            height: 70,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: Row(
+              children: [
+                for (var index = 0; index < _tabs.length; index++)
+                  Expanded(
+                    child: _EstatePartnerNavigationItem(
+                      key: Key('estate-partner-menu-tab-$index'),
+                      tab: _tabs[index],
+                      selected: index == selectedIndex,
+                      selectedColor: _selectedColor,
+                      inactiveColor: _inactiveColor,
+                      onTap: () => context
+                          .read<EstatePartnerMenuProvider>()
+                          .selectTab(index),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),

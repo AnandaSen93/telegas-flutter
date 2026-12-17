@@ -58,7 +58,6 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                   style: TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: AppColors.white,
-                    fontFamily: AppTypography.headingFontFamily,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                   ),
@@ -82,7 +81,6 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                   style: TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: AppColors.white,
-                    fontFamily: AppTypography.headingFontFamily,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                   ),
@@ -437,7 +435,6 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
           style: TextStyle(
             fontFamily: AppTypography.headingFontFamily,
             color: AppColors.white,
-            fontFamily: AppTypography.headingFontFamily,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),

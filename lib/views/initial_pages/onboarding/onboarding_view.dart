@@ -115,7 +115,6 @@ class _OnboardingViewState extends State<OnboardingView> {
                       style: const TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: Color(0xFF1D2D40),
-                        fontFamily: AppTypography.headingFontFamily,
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
                       ),

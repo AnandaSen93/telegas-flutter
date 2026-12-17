@@ -65,7 +65,6 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: _ink,
-                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
@@ -91,7 +90,6 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: _ink,
-                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                     ),
@@ -316,7 +314,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
         initialValue: initialValue,
         keyboardType: keyboardType,
         readOnly: readOnly,
-        style: const TextStyle(color: _ink, fontSize: 15),
+        style: const TextStyle(color: _ink, fontSize: 14),
         validator: validator,
         onChanged: onChanged,
         decoration: _fieldDecoration(label, icon),

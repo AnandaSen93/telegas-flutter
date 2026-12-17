@@ -29,7 +29,6 @@ class EstatePartnerEarningsView extends StatelessWidget {
               style: TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
-                fontFamily: AppTypography.headingFontFamily,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
               ),

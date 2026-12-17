@@ -24,49 +24,46 @@ class TechnicianMenuView extends StatelessWidget {
   Widget build(BuildContext context) {
     final selectedTab = context.watch<TechnicianMenuProvider>().selectedTab;
 
-    return PopScope(
-      canPop: false,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
-        child: Scaffold(
-          key: const Key('technician-menu'),
-          backgroundColor: TechnicianColors.background,
-          body: switch (selectedTab) {
-            0 => const TechnicianHomeView(),
-            1 => const TechnicianJobsView(),
-            2 => const TechnicianHistoryView(),
-            3 => const TechnicianProfileView(),
-            _ => const SizedBox.expand(),
-          },
-          bottomNavigationBar: SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-            child: Container(
-              height: 70,
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(26),
-              ),
-              child: Row(
-                children: [
-                  for (var index = 0; index < _tabs.length; index++)
-                    Expanded(
-                      child: _TechnicianNavigationItem(
-                        key: Key('technician-menu-tab-$index'),
-                        tab: _tabs[index],
-                        selected: index == selectedTab,
-                        onTap: () => context
-                            .read<TechnicianMenuProvider>()
-                            .selectTab(index),
-                      ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        key: const Key('technician-menu'),
+        backgroundColor: TechnicianColors.background,
+        body: switch (selectedTab) {
+          0 => const TechnicianHomeView(),
+          1 => const TechnicianJobsView(),
+          2 => const TechnicianHistoryView(),
+          3 => const TechnicianProfileView(),
+          _ => const SizedBox.expand(),
+        },
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+          child: Container(
+            height: 70,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: Row(
+              children: [
+                for (var index = 0; index < _tabs.length; index++)
+                  Expanded(
+                    child: _TechnicianNavigationItem(
+                      key: Key('technician-menu-tab-$index'),
+                      tab: _tabs[index],
+                      selected: index == selectedTab,
+                      onTap: () => context
+                          .read<TechnicianMenuProvider>()
+                          .selectTab(index),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
