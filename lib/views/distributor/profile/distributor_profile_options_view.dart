@@ -7,6 +7,8 @@ import '../../shared/auth/change_password_request.dart';
 import '../notifications/distributor_notifications_provider.dart';
 import '../notifications/distributor_notifications_view.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class DistributorProfileOptionsView extends StatelessWidget {
   const DistributorProfileOptionsView({super.key});
 
@@ -97,8 +99,9 @@ class DistributorProfileOptionsView extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: _ink,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
@@ -159,8 +162,9 @@ class DistributorProfileOptionsView extends StatelessWidget {
           style: TextStyle(
             fontFamily: AppTypography.headingFontFamily,
             color: _ink,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
@@ -403,8 +407,9 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: _ink,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),

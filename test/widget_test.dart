@@ -331,6 +331,16 @@ void main() {
       );
       expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('Support'), findsOneWidget);
+      expect(
+        tester
+            .widget<Image>(find.byKey(const Key('others-image-support')))
+            .image,
+        isA<AssetImage>().having(
+          (image) => image.assetName,
+          'assetName',
+          'assets/images/support.png',
+        ),
+      );
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Terms and Condition'), findsOneWidget);
@@ -707,6 +717,7 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(const Key('home-check-other-products')), findsOneWidget);
+
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Services'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
@@ -714,6 +725,7 @@ void main() {
 
     await tester.tap(activePackageDropdown);
     await tester.pumpAndSettle();
+
     await tester.tap(find.text('Gas + Water').last);
     await tester.pumpAndSettle();
     expect(find.text('Combined-Utility'), findsOneWidget);
@@ -724,12 +736,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kojo-LPG1'), findsOneWidget);
 
+
     await tester.tap(find.byKey(const Key('home-check-other-products')));
     await tester.pumpAndSettle();
+
     expect(find.text('Explore Other Products'), findsOneWidget);
     expect(
       find.text('Stay informed about your water supply and tank levels.'),
       findsOneWidget,
+
     );
     expect(find.text('Gas monitoring.'), findsNothing);
     final homeBackCard = find.byKey(const Key('home-other-products-back'));
@@ -743,18 +758,30 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('home-other-products-back')));
     await tester.pumpAndSettle();
+
     expect(find.text('ACTIVE PACKAGE'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('menu-tab-1')));
     await tester.pumpAndSettle();
     expect(provider.selectedIndex, 1);
     expect(find.byType(CustomerServicesView), findsOneWidget);
+
     expect(find.text('Customer Service'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('menu-tab-3')));
     await tester.pumpAndSettle();
     expect(provider.selectedIndex, 3);
+    expect(find.text('Good Morning, Jenny'), findsNothing);
     expect(find.byType(OthersView), findsOneWidget);
+    final othersTitle = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(OthersView),
+        matching: find.text('Others'),
+      ),
+    );
+    expect(othersTitle.style?.fontFamily, AppTypography.headingFontFamily);
+    expect(othersTitle.style?.fontSize, 28);
+    expect(othersTitle.style?.fontWeight, FontWeight.w700);
     expect(
       find.text('Everything you need to manage your TeleGas experience'),
       findsOneWidget,
@@ -875,14 +902,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(OthersView), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Notifications'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NotificationListView), findsOneWidget);
-    await tester.tap(find.byKey(const Key('notification-filter-read')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notification-item-low-gas')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('notifications-back')));
-    await tester.pumpAndSettle();
+    expect(find.byTooltip('Notifications'), findsNothing);
 
     await tester.tap(find.byKey(const Key('menu-tab-0')));
     await tester.pumpAndSettle();
@@ -937,6 +957,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Customer Service'), findsOneWidget);
     expect(find.text('Refill your gas'), findsOneWidget);
+    for (final utility in const ['gas', 'water', 'waterAndGas']) {
+      expect(find.byKey(Key('service-utility-icon-$utility')), findsOneWidget);
+      final utilitySize = tester.getSize(
+        find.byKey(Key('service-utility-$utility')),
+      );
+      expect(utilitySize.width, closeTo(utilitySize.height, 0.1));
+    }
+    expect(find.byKey(const Key('service-refill-icon')), findsOneWidget);
+    expect(find.text('Delivery note'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('service-delivery-note'))).height,
+      60,
+    );
     expect(
       (tester
                   .widget<Container>(
@@ -950,7 +983,7 @@ void main() {
     expect(
       (tester
                   .widget<Container>(
-                    find.byKey(const Key('service-delivery-note-section')),
+                    find.byKey(const Key('service-delivery-note')),
                   )
                   .decoration!
               as BoxDecoration)
@@ -986,7 +1019,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('service-quantity-increment')));
     await tester.pumpAndSettle();
-    expect(find.text('GH¢ 698'), findsOneWidget);
+    expect(find.text('GH¢ 698.00'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('service-review-order')));
     await tester.tap(find.byKey(const Key('service-review-order')));
     await tester.pumpAndSettle();
@@ -1022,6 +1055,14 @@ void main() {
           .selectedTimeSlot,
       isNull,
     );
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(Key('service-delivery-date-background-${tomorrow.day}')),
+          )
+          .color,
+      AppColors.white,
+    );
 
     await tester.ensureVisible(find.byKey(const Key('service-review-order')));
     await tester.tap(find.byKey(const Key('service-review-order')));
@@ -1030,6 +1071,7 @@ void main() {
       find.text('Select a delivery time slot before continuing.'),
       findsOneWidget,
     );
+
     await tester.ensureVisible(find.byKey(const Key('service-time-slot-1')));
     await tester.tap(find.byKey(const Key('service-time-slot-1')));
     await tester.pumpAndSettle();
@@ -1044,6 +1086,15 @@ void main() {
           .selectedTimeSlot,
       1,
     );
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const Key('service-time-slot-background-1')),
+          )
+          .color,
+      AppColors.white,
+    );
+
     await tester.ensureVisible(find.byKey(const Key('service-review-order')));
     await tester.tap(find.byKey(const Key('service-review-order')));
     await tester.pumpAndSettle();

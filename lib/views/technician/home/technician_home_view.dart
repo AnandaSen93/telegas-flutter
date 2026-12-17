@@ -6,6 +6,8 @@ import '../../../shared/models/job_status.dart';
 import '../jobs/technician_jobs_provider.dart';
 import '../shared/technician_widgets.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class TechnicianHomeView extends StatelessWidget {
   const TechnicianHomeView({super.key});
 
@@ -137,9 +139,10 @@ class _WelcomeSummary extends StatelessWidget {
             'Ready for the road,\nDaniel?',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 21,
+              fontFamily: AppTypography.headingFontFamily,
+              fontSize: 20,
               height: 1.3,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 14),
@@ -205,7 +208,8 @@ class _SummaryMetric extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
                 color: Colors.white,
-                fontSize: 24,
+                fontFamily: AppTypography.headingFontFamily,
+                fontSize: 26,
                 fontWeight: FontWeight.w700,
               ),
             ),

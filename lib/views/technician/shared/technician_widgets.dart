@@ -7,6 +7,8 @@ import '../jobs/technician_jobs_provider.dart';
 import '../notifications/technician_notifications_provider.dart';
 import '../notifications/technician_notifications_view.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 abstract final class TechnicianColors {
   static const background = Color(0xFFEEF5FA);
   static const ink = Color(0xFF1F3448);
@@ -43,8 +45,9 @@ class TechnicianPageHeader extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: TechnicianColors.ink,
+                    fontFamily: AppTypography.headingFontFamily,
                     fontSize: 26,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -156,8 +159,9 @@ class TechnicianSectionBanner extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTypography.headingFontFamily,
               color: Colors.white,
+              fontFamily: AppTypography.headingFontFamily,
               fontSize: 20,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 12),
@@ -355,8 +359,9 @@ void showTechnicianJobDetails(BuildContext context, TechnicianJob job) {
               job.id,
               style: const TextStyle(
                 color: TechnicianColors.ink,
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
+                fontFamily: AppTypography.headingFontFamily,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 5),

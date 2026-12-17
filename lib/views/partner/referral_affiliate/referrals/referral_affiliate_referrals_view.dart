@@ -4,6 +4,8 @@ import '../../../../shared/theme/app_design.dart';
 import '../home/referral_affiliate_home_provider.dart';
 import '../widgets/referral_affiliate_referral_card.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateReferralsView extends StatelessWidget {
   const ReferralAffiliateReferralsView({super.key, required this.referrals});
 
@@ -49,8 +51,9 @@ class ReferralAffiliateReferralsView extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
+                            fontFamily: AppTypography.headingFontFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         SizedBox(height: 2),

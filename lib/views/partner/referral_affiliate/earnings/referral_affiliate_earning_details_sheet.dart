@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_earnings_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateEarningDetailsSheet extends StatelessWidget {
   const ReferralAffiliateEarningDetailsSheet({
     super.key,
@@ -125,8 +127,9 @@ class ReferralAffiliateEarningDetailsSheet extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: _ink,
+                    fontFamily: AppTypography.headingFontFamily,
                     fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -183,8 +186,9 @@ class ReferralAffiliateEarningDetailsSheet extends StatelessWidget {
                   earning.amount,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

@@ -536,6 +536,7 @@ class _PackageCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+
               Text(package.price, style: AppTypography.price),
               const SizedBox(width: 5),
               const Padding(
@@ -767,7 +768,9 @@ class _DeviceSummaryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+
                     const _ActivePackageSelector(),
+
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -947,7 +950,8 @@ class _MetricCard extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTypography.headingFontFamily,
               color: AppColors.white,
-              fontSize: 22,
+              fontFamily: AppTypography.headingFontFamily,
+              fontSize: 28,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1011,7 +1015,8 @@ class _UsageOverview extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: AppColors.accent,
-                      fontSize: 54,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 72,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1035,7 +1040,8 @@ class _UsageOverview extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: AppColors.white,
-                      fontSize: 20,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1103,7 +1109,8 @@ class _RefillAlert extends StatelessWidget {
                       'Time to plan your refill',
                       style: TextStyle(
                         color: AppColors.navy,
-                        fontSize: 16,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1149,7 +1156,8 @@ class _HomeSectionTitle extends StatelessWidget {
       style: const TextStyle(
         fontFamily: AppTypography.headingFontFamily,
         color: AppColors.white,
-        fontSize: 22,
+        fontFamily: AppTypography.headingFontFamily,
+        fontSize: 28,
         fontWeight: FontWeight.w700,
       ),
     );
@@ -1198,12 +1206,14 @@ class CustomerActionCard extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: AppColors.white,
-                        fontSize: 18,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(description, style: AppTypography.cardDescription),
+
                   ],
                 ),
               ),
@@ -1241,7 +1251,12 @@ class _CustomerGuideCard extends StatelessWidget {
                   children: [
                     Text(
                       'TeleGas Customer Guide',
-                      style: AppTypography.cardTitle,
+                      style: TextStyle(
+                        color: AppColors.white,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     SizedBox(height: 3),
                     Text(

@@ -10,6 +10,8 @@ import '../../shared/profile/profile_api.dart';
 import 'distributor_profile_options_view.dart';
 import 'distributor_profile_provider.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class DistributorProfileView extends StatefulWidget {
   const DistributorProfileView({super.key});
 
@@ -63,6 +65,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: _ink,
+                      fontFamily: AppTypography.headingFontFamily,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
@@ -88,8 +91,9 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
                       color: _ink,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w700,
+                      fontFamily: AppTypography.headingFontFamily,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 15),
@@ -329,7 +333,17 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
         isExpanded: true,
         style: const TextStyle(color: _ink, fontSize: 15),
         iconEnabledColor: _muted,
-        decoration: _fieldDecoration('Gender', Icons.transgender),
+        decoration: _fieldDecoration('Gender', Icons.transgender).copyWith(
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Image.asset(
+              'assets/images/gender_icon.png',
+              width: 20,
+              height: 20,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
         items: [
           for (final gender in profile.genderOptions)
             DropdownMenuItem(value: gender, child: Text(gender)),

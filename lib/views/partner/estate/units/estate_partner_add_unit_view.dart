@@ -4,6 +4,8 @@ import '../../../../shared/theme/app_design.dart';
 import '../profile/estate_partner_profile_provider.dart';
 import 'estate_partner_units_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class EstatePartnerAddUnitView extends StatefulWidget {
   const EstatePartnerAddUnitView({super.key, this.unit});
 
@@ -70,8 +72,9 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                           style: const TextStyle(
                             fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
+                            fontFamily: AppTypography.headingFontFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 2),

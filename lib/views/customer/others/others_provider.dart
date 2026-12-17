@@ -13,6 +13,7 @@ class OthersProvider {
       title: 'Support',
       description: 'Get help from TeleGas',
       icon: Icons.support_agent_outlined,
+      imageAsset: 'assets/images/support.png',
     ),
     OthersMenuItem(
       title: 'Settings',
@@ -37,9 +38,11 @@ class OthersMenuItem {
     required this.title,
     required this.description,
     required this.icon,
+    this.imageAsset,
   });
 
   final String title;
   final String description;
   final IconData icon;
+  final String? imageAsset;
 }

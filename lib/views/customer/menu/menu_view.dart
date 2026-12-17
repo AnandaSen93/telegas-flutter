@@ -16,10 +16,10 @@ class MenuView extends StatelessWidget {
   const MenuView({super.key});
 
   static const _tabs = [
-    _MenuTab(label: 'Home', icon: Icons.home_outlined),
-    _MenuTab(label: 'Services', icon: Icons.settings_outlined),
-    _MenuTab(label: 'Profile', icon: Icons.person_outline),
-    _MenuTab(label: 'Others', icon: Icons.grid_view_outlined),
+    _MenuTab(label: 'Home', iconAsset: 'assets/images/menu_home.png'),
+    _MenuTab(label: 'Services', iconAsset: 'assets/images/menu_service.png'),
+    _MenuTab(label: 'Profile', iconAsset: 'assets/images/menu_profile.png'),
+    _MenuTab(label: 'Others', iconAsset: 'assets/images/menu_others.png'),
   ];
 
   @override
@@ -65,6 +65,7 @@ class MenuView extends StatelessWidget {
               top: false,
               child: SizedBox(
                 height: 62,
+
                 child: Row(
                   children: List.generate(_tabs.length, (index) {
                     final tab = _tabs[index];
@@ -81,6 +82,7 @@ class MenuView extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
+
                             Icon(tab.icon, color: color, size: 23),
                             const SizedBox(height: 3),
                             Text(
@@ -164,8 +166,9 @@ class _HomeHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -265,8 +268,8 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _MenuTab {
-  const _MenuTab({required this.label, required this.icon});
+  const _MenuTab({required this.label, required this.iconAsset});
 
   final String label;
-  final IconData icon;
+  final String iconAsset;
 }

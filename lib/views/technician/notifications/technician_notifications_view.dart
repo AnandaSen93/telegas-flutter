@@ -5,6 +5,8 @@ import '../../../shared/theme/app_design.dart';
 import '../shared/technician_widgets.dart';
 import 'technician_notifications_provider.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class TechnicianNotificationsView extends StatelessWidget {
   const TechnicianNotificationsView({super.key});
 
@@ -39,8 +41,9 @@ class TechnicianNotificationsView extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: TechnicianColors.ink,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

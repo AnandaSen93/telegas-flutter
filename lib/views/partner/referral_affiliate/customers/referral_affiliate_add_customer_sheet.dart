@@ -4,6 +4,8 @@ import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_customers_provider.dart';
 import '../profile/referral_affiliate_profile_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 class ReferralAffiliateAddCustomerSheet extends StatefulWidget {
   const ReferralAffiliateAddCustomerSheet({super.key, this.customer});
 
@@ -275,8 +277,9 @@ class _ReferralAffiliateAddCustomerSheetState
                       style: const TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: _ink,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(height: 3),

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../../shared/theme/app_design.dart';
 import 'estate_partner_notifications_provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
+
 const _background = Color(0xFFFFF4EE);
 const _orange = Color(0xFFFF5A12);
 const _ink = Color(0xFF1F3448);
@@ -42,8 +44,9 @@ class EstatePartnerNotificationsView extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: AppTypography.headingFontFamily,
                         color: _ink,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTypography.headingFontFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

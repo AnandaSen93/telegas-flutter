@@ -58,7 +58,8 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                   style: TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: AppColors.white,
-                    fontSize: 32,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 28,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -81,7 +82,8 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
                   style: TextStyle(
                     fontFamily: AppTypography.headingFontFamily,
                     color: AppColors.white,
-                    fontSize: 30,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 28,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -301,10 +303,12 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
         decoration: InputDecoration(
           hintText: 'Gender',
           hintStyle: AppTypography.description,
-          prefixIcon: const Icon(
-            Icons.transgender,
-            color: AppColors.textMuted,
-            size: 20,
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(14.0),
+            child: Image.asset(
+              'assets/images/gender_icon.png',
+              fit: BoxFit.contain,
+            ),
           ),
           filled: true,
           fillColor: AppColors.navy.withValues(alpha: 0.5),
@@ -433,8 +437,9 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
           style: TextStyle(
             fontFamily: AppTypography.headingFontFamily,
             color: AppColors.white,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(

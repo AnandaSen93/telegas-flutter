@@ -85,8 +85,9 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: Color(0xFF1F3448),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
@@ -147,8 +148,9 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
           style: TextStyle(
             fontFamily: AppTypography.headingFontFamily,
             color: Color(0xFF1F3448),
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+            fontFamily: AppTypography.headingFontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
@@ -429,8 +431,9 @@ class _ChangeAffiliatePasswordSheetState
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: Color(0xFF1F3448),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),

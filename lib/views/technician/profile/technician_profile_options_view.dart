@@ -4,6 +4,8 @@ import '../../../shared/theme/app_design.dart';
 import '../../shared/auth/auth_session_actions.dart';
 import '../shared/technician_widgets.dart';
 
+import '../../../shared/theme/app_design.dart';
+
 class TechnicianProfileOptionsView extends StatelessWidget {
   const TechnicianProfileOptionsView({super.key});
 
@@ -87,8 +89,9 @@ class TechnicianProfileOptionsView extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: TechnicianColors.ink,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTypography.headingFontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 6),
