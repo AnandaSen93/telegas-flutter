@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_earning_details_sheet.dart';
 import 'referral_affiliate_earnings_provider.dart';
 
@@ -27,6 +28,7 @@ class ReferralAffiliateEarningsView extends StatelessWidget {
             const Text(
               'Earnings',
               style: TextStyle(
+                fontFamily: AppTypography.headingFontFamily,
                 color: _ink,
                 fontFamily: AppTypography.headingFontFamily,
                 fontSize: 26,

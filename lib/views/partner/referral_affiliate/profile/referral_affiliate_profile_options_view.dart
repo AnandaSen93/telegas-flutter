@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/auth/auth_session_actions.dart';
+import '../../../shared/auth/change_password_request.dart';
 
 class ReferralAffiliateProfileOptionsView extends StatelessWidget {
   const ReferralAffiliateProfileOptionsView({super.key});
@@ -81,6 +83,7 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
               const Text(
                 'Settings',
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: Color(0xFF1F3448),
                   fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
@@ -122,18 +125,15 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
     }
 
     if (action == _AffiliateSettingsAction.changePassword) {
-      final submitted = await showModalBottomSheet<bool>(
+      final message = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,
         showDragHandle: true,
         builder: (_) => const _ChangeAffiliatePasswordSheet(),
       );
-      if (context.mounted && submitted == true) {
-        _showMessage(
-          context,
-          'Password change is not connected yet. No changes were made.',
-        );
+      if (context.mounted && message != null) {
+        _showMessage(context, message);
       }
       return;
     }
@@ -146,6 +146,7 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
         title: const Text(
           'Delete account?',
           style: TextStyle(
+            fontFamily: AppTypography.headingFontFamily,
             color: Color(0xFF1F3448),
             fontFamily: AppTypography.headingFontFamily,
             fontSize: 20,
@@ -177,7 +178,7 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
     if (!context.mounted || shouldContinue != true) {
       return;
     }
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   static void _showMessage(BuildContext context, String message) {
@@ -355,6 +356,8 @@ class _ChangeAffiliatePasswordSheetState
   final _oldPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  String? _errorMessage;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -390,9 +393,24 @@ class _ChangeAffiliatePasswordSheetState
     return null;
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      Navigator.of(context).pop(true);
+  Future<void> _submit() async {
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+    try {
+      final message = await submitPasswordChange(
+        context,
+        currentPassword: _oldPasswordController.text,
+        newPassword: _newPasswordController.text,
+        confirmPassword: _confirmPasswordController.text,
+      );
+      if (mounted) Navigator.of(context).pop(message);
+    } on Exception catch (error) {
+      if (mounted) setState(() => _errorMessage = error.toString());
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -411,6 +429,7 @@ class _ChangeAffiliatePasswordSheetState
               const Text(
                 'Change password',
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: Color(0xFF1F3448),
                   fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
@@ -420,9 +439,16 @@ class _ChangeAffiliatePasswordSheetState
               const SizedBox(height: 6),
               const Text(
                 'Enter your current password, then choose and confirm a new '
-                'one. Password changes are not connected yet.',
+                'one.',
                 style: TextStyle(color: Color(0xFF78899A), fontSize: 14),
               ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _errorMessage!,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              ],
               const SizedBox(height: 18),
               _passwordField(
                 key: const Key('affiliate-profile-old-password'),
@@ -447,15 +473,23 @@ class _ChangeAffiliatePasswordSheetState
               const SizedBox(height: 18),
               FilledButton(
                 key: const Key('affiliate-profile-change-password-submit'),
-                onPressed: _submit,
+                onPressed: _isSubmitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF0690D1),
                   padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
-                child: const Text('Submit'),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Submit'),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
                 child: const Text(
                   'Cancel',
                   style: TextStyle(color: Color(0xFF78899A)),

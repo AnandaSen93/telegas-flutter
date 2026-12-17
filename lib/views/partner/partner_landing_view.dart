@@ -80,6 +80,7 @@ class PartnerLandingView extends StatelessWidget {
                     const Text(
                       'Referral Affiliate &\nEstate Partner',
                       style: TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: Color(0xFF233449),
                         fontFamily: AppTypography.headingFontFamily,
                         fontSize: 26,

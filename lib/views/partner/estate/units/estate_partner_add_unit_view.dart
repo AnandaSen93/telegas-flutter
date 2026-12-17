@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import '../profile/estate_partner_profile_provider.dart';
 import 'estate_partner_units_provider.dart';
 
@@ -69,6 +70,7 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                         Text(
                           _isEditing ? 'Update Estate' : 'Add Estate',
                           style: const TextStyle(
+                            fontFamily: AppTypography.headingFontFamily,
                             color: _ink,
                             fontFamily: AppTypography.headingFontFamily,
                             fontSize: 20,

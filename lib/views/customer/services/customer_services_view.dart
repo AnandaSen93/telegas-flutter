@@ -1,27 +1,84 @@
-//import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import '../home/customer_home_api.dart';
 import '../home/customer_home_provider.dart';
 import '../home/customer_home_view.dart';
+import '../menu/menu_provider.dart';
 import '../profile/customer_address_fields.dart';
 import '../profile/customer_profile_provider.dart';
 import 'customer_services_provider.dart';
 import 'order_confirmed_view.dart';
 
-String _utilityImage(UtilityType utility) => switch (utility) {
-  UtilityType.gas => 'assets/images/gas.png',
-  UtilityType.water => 'assets/images/water.png',
-  UtilityType.waterAndGas => 'assets/images/gas+water.png',
-};
 
-class CustomerServicesView extends StatelessWidget {
+class CustomerServicesView extends StatefulWidget {
   const CustomerServicesView({super.key});
+
+  @override
+  State<CustomerServicesView> createState() => _CustomerServicesViewState();
+}
+
+class _CustomerServicesViewState extends State<CustomerServicesView> {
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        context.read<CustomerHomeProvider>().loadHomepage(
+          context.read<CustomerHomeApi>(),
+          accessToken: context.read<AuthSessionProvider>().accessToken,
+          forceReload: true,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final homeProvider = context.watch<CustomerHomeProvider>();
+
+    if (!homeProvider.hasLoadedHomepage && homeProvider.homepageError == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (!homeProvider.hasLoadedHomepage && homeProvider.homepageError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                homeProvider.homepageError!,
+                textAlign: TextAlign.center,
+                style: AppTypography.description,
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: () => unawaited(
+                  homeProvider.loadHomepage(
+                    context.read<CustomerHomeApi>(),
+                    accessToken: context
+                        .read<AuthSessionProvider>()
+                        .accessToken,
+                    forceReload: true,
+                  ),
+                ),
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     if (!homeProvider.hasPurchasedProducts) {
       return SingleChildScrollView(
@@ -38,14 +95,9 @@ class CustomerServicesView extends StatelessWidget {
                   selectedFilter: homeProvider.selectedPackageFilter,
                   onFilterChanged: homeProvider.setPackageFilter,
                   showNoActiveServicesMessage: true,
-                ),
-                // TODO(api): Remove this preview switch when product state comes from the API.
-                // if (kDebugMode)
-                CustomerProductPreviewToggle(
-                  key: const Key('services-state-preview-toggle'),
-                  hasPurchasedProducts: homeProvider.hasPurchasedProducts,
-                  onChanged: homeProvider.setHasPurchasedProducts,
-                  previewName: 'Services',
+                  packages: homeProvider.availablePackages,
+                  onPackagePurchased: () =>
+                      context.read<MenuProvider>().selectTab(0),
                 ),
               ],
             ),
@@ -56,6 +108,9 @@ class CustomerServicesView extends StatelessWidget {
 
     final provider = context.watch<CustomerServicesProvider>();
     final profileProvider = context.watch<CustomerProfileProvider>();
+    final selectedPackage =
+        homeProvider.selectedPackage ?? homeProvider.purchasedPackages.first;
+    final utility = _utilityForPackage(selectedPackage);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
@@ -73,65 +128,57 @@ class CustomerServicesView extends StatelessWidget {
                 'Manage your service in one place.',
                 style: AppTypography.description,
               ),
-              const SizedBox(height: 24),
-              _UtilitySelector(
-                selectedUtility: provider.selectedUtility,
-                onSelected: provider.selectUtility,
+              const SizedBox(height: 20),
+              _PurchasedProductSelector(
+                packages: homeProvider.purchasedPackages,
+                selectedPackage: selectedPackage,
+                onSelected: homeProvider.selectPackage,
               ),
-              const SizedBox(height: 24),
-              _RefillCard(
-                utility: provider.selectedUtility,
-                quantity: provider.quantity,
-                onIncrement: provider.incrementQuantity,
-                onDecrement: provider.decrementQuantity,
-              ),
-              const SizedBox(height: 28),
-              _DeliveryDetails(
-                address: _deliveryAddressSummary(profileProvider),
-                selectedDate: provider.selectedDeliveryDate,
-                selectedTimeSlot: provider.selectedTimeSlot,
-                onDateSelected: provider.selectDeliveryDate,
-                onTimeSlotSelected: provider.selectTimeSlot,
-                onChooseDate: () => _selectDeliveryDate(context, provider),
-                onChangeAddress: () => _changeAddress(context, profileProvider),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                height: 44,
-                child: ElevatedButton(
+              const SizedBox(height: 18),
+              if (utility == null)
+                const Text(
+                  'Service requests are not available for this product yet.',
+                  style: AppTypography.description,
+                )
+              else ...[
+                _RefillCard(
+                  utility: utility,
+                  package: selectedPackage,
+                  quantity: provider.quantity,
+                  onIncrement: provider.incrementQuantity,
+                  onDecrement: provider.decrementQuantity,
+                ),
+                const SizedBox(height: 18),
+                _DeliveryDetails(
+                  address: _deliveryAddressSummary(profileProvider),
+                  selectedDate: provider.selectedDeliveryDate,
+                  selectedTimeSlot: provider.selectedTimeSlot,
+                  onDateSelected: provider.selectDeliveryDate,
+                  onTimeSlotSelected: provider.selectTimeSlot,
+                  onChooseDate: () => _selectDeliveryDate(context, provider),
+                  onChangeAddress: () =>
+                      _changeAddress(context, profileProvider),
+                ),
+                const SizedBox(height: 16),
+                const _DeliveryNote(),
+                const SizedBox(height: 20),
+                FilledButton(
                   key: const Key('service-review-order'),
                   onPressed: () => _reviewOrder(context, provider),
-                  style: ElevatedButton.styleFrom(
+                  style: FilledButton.styleFrom(
                     backgroundColor: AppColors.accent,
                     foregroundColor: AppColors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.zero,
                     ),
                   ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Review order',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward, size: 18),
-                    ],
+                  child: const Text(
+                    'Review Order',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
-              ),
-              // TODO(api): Remove this preview switch when product state comes from the API.
-              // if (kDebugMode)
-              CustomerProductPreviewToggle(
-                key: const Key('services-state-preview-toggle'),
-                hasPurchasedProducts: homeProvider.hasPurchasedProducts,
-                onChanged: homeProvider.setHasPurchasedProducts,
-                previewName: 'Services',
-              ),
+              ],
             ],
           ),
         ),
@@ -252,67 +299,104 @@ class CustomerServicesView extends StatelessWidget {
   }
 }
 
-class _UtilitySelector extends StatelessWidget {
-  const _UtilitySelector({
-    required this.selectedUtility,
+UtilityType? _utilityForPackage(CustomerHomePackage package) {
+  return switch (package.serviceType.toUpperCase()) {
+    'GAS' => UtilityType.gas,
+    'WATER' => UtilityType.water,
+    'GAS_WATER' => UtilityType.waterAndGas,
+    _ => null,
+  };
+}
+
+class _PurchasedProductSelector extends StatelessWidget {
+  const _PurchasedProductSelector({
+    required this.packages,
+    required this.selectedPackage,
     required this.onSelected,
   });
 
-  final UtilityType selectedUtility;
-  final ValueChanged<UtilityType> onSelected;
+  final List<CustomerHomePackage> packages;
+  final CustomerHomePackage selectedPackage;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    CustomerHomePackage? packageFor(UtilityType utility) {
+      CustomerHomePackage? firstMatch;
+      for (final package in packages) {
+        if (_utilityForPackage(package) != utility) continue;
+        firstMatch ??= package;
+        if (package.selectionKey == selectedPackage.selectionKey)
+          return package;
+      }
+      return firstMatch;
+    }
+
     return Row(
       children: [
-        for (final utility in UtilityType.values)
+        for (var index = 0; index < UtilityType.values.length; index++)
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(
-                right: utility == UtilityType.values.last ? 0 : 8,
+                right: index == UtilityType.values.length - 1 ? 0 : 8,
               ),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: _UtilityChoice(
-                  utility: utility,
-                  selected: selectedUtility == utility,
-                  onTap: () => onSelected(utility),
-                ),
+              child: _packageChoice(
+                packageFor(UtilityType.values[index]),
+                selectedPackage,
+                onSelected,
               ),
             ),
           ),
       ],
     );
   }
+
+  Widget _packageChoice(
+    CustomerHomePackage? package,
+    CustomerHomePackage selectedPackage,
+    ValueChanged<String> onSelected,
+  ) {
+    if (package == null) return const SizedBox.shrink();
+    return _PurchasedProductChoice(
+      package: package,
+      selected: package.selectionKey == selectedPackage.selectionKey,
+      onTap: () => onSelected(package.selectionKey),
+    );
+  }
 }
 
-class _UtilityChoice extends StatelessWidget {
-  const _UtilityChoice({
-    required this.utility,
+class _PurchasedProductChoice extends StatelessWidget {
+  const _PurchasedProductChoice({
+    required this.package,
     required this.selected,
     required this.onTap,
   });
 
-  final UtilityType utility;
+  final CustomerHomePackage package;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final utility = _utilityForPackage(package);
     final color = switch (utility) {
       UtilityType.gas => AppColors.accent,
       UtilityType.water => AppColors.brightBlue,
       UtilityType.waterAndGas => AppColors.navy,
+      null => AppColors.mediumBlue,
     };
-    final label = switch (utility) {
-      UtilityType.gas => 'Gas',
-      UtilityType.water => 'Water',
-      UtilityType.waterAndGas => 'Water + Gas',
+    final icon = switch (utility) {
+      UtilityType.gas => Icons.local_fire_department_outlined,
+      UtilityType.water => Icons.water_drop_outlined,
+      UtilityType.waterAndGas => Icons.inventory_2_outlined,
+      null => Icons.inventory_2_outlined,
     };
     return Material(
       color: selected ? color : AppColors.navy.withValues(alpha: 0.45),
       child: InkWell(
-        key: Key('service-utility-${utility.name}'),
+        key: Key(
+          'service-utility-${utility?.name ?? package.packageId.toString()}',
+        ),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
@@ -335,9 +419,10 @@ class _UtilityChoice extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                label,
-                maxLines: 1,
+                package.serviceName,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.white,
                   fontSize: 12,
@@ -355,38 +440,32 @@ class _UtilityChoice extends StatelessWidget {
 class _RefillCard extends StatelessWidget {
   const _RefillCard({
     required this.utility,
+    required this.package,
     required this.quantity,
     required this.onIncrement,
     required this.onDecrement,
   });
 
   final UtilityType utility;
+  final CustomerHomePackage package;
   final int quantity;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
 
   @override
   Widget build(BuildContext context) {
-    final details = switch (utility) {
-      UtilityType.gas => (
-        title: '250 Gal',
-        subtitle: 'TG-ORD-1001 · Telegas (ID: 18944)',
-        unitPrice: 460,
-        capacity: '80 CM',
-      ),
-      UtilityType.water => (
-        title: 'Water supply',
-        subtitle: 'Connected water service',
-        unitPrice: 349,
-        capacity: 'Water',
-      ),
-      UtilityType.waterAndGas => (
-        title: 'Water + Gas',
-        subtitle: 'Combined utility service',
-        unitPrice: 749,
-        capacity: 'Water + Gas',
-      ),
-    };
+    final device = package.device;
+    final details = (
+      title: package.serviceName,
+      subtitle: device == null
+          ? package.description
+          : '${device.name} · ID: ${device.id}',
+      unitPrice: switch (utility) {
+        UtilityType.gas => 460,
+        UtilityType.water => 349,
+        UtilityType.waterAndGas => 749,
+      },
+    );
     final total = details.unitPrice * quantity;
 
     return Column(
@@ -426,24 +505,13 @@ class _RefillCard extends StatelessWidget {
             border: Border.all(
               color: AppColors.textMuted.withValues(alpha: 0.35),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.center,
-                    color: const Color(0xFFFFEEE7),
-                    child: Image.asset(
-                      _utilityImage(utility),
-                      key: const Key('service-refill-icon'),
-                      width: 24,
-                      height: 24,
-                      color: AppColors.accent,
-                      fit: BoxFit.contain,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Quantity',
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.navy,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -939,6 +1007,8 @@ class _DeliveryAddressSheetState extends State<_DeliveryAddressSheet> {
                     city: _city,
                     region: _region,
                     address: _address,
+                    postalCode: '00000',
+                    country: 'Ghana',
                     onCityChanged: (value) => _city = value,
                     onRegionChanged: (value) => _region = value,
                     onAddressChanged: (value) => _address = value,

@@ -24,6 +24,50 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w700,
   );
 
+  static const sectionTitle = TextStyle(
+    fontFamily: headingFontFamily,
+    color: AppColors.white,
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+  );
+  static const sectionSubTitle = TextStyle(
+    fontFamily: bodyFontFamily,
+    color: AppColors.white,
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+  );
+
+  static const body = TextStyle(
+    fontFamily: bodyFontFamily,
+    color: AppColors.white,
+    fontSize: 14,
+  );
+
+  static const bodyMedium = TextStyle(
+    fontFamily: bodyFontFamily,
+    color: AppColors.white,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+  );
+
+  static const caption = TextStyle(
+    fontFamily: bodyFontFamily,
+    color: AppColors.textMuted,
+    fontSize: 12,
+  );
+
+  static const formError = TextStyle(
+    fontFamily: bodyFontFamily,
+    color: AppColors.white,
+  );
+
+  static const price = TextStyle(
+    fontFamily: bodyFontFamily,
+    color: AppColors.white,
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+  );
+
   static const description = TextStyle(
     fontFamily: bodyFontFamily,
     color: AppColors.textMuted,

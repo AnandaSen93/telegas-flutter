@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/theme/app_design.dart';
 import '../shared/technician_widgets.dart';
 import 'technician_notifications_provider.dart';
 
@@ -38,6 +39,7 @@ class TechnicianNotificationsView extends StatelessWidget {
                     child: Text(
                       'Notifications',
                       style: TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: TechnicianColors.ink,
                         fontFamily: AppTypography.headingFontFamily,
                         fontSize: 20,

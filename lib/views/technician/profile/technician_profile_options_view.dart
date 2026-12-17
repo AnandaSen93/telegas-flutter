@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_actions.dart';
 import '../shared/technician_widgets.dart';
 
 import '../../../shared/theme/app_design.dart';
@@ -85,6 +87,7 @@ class TechnicianProfileOptionsView extends StatelessWidget {
               const Text(
                 'Settings',
                 style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
                   color: TechnicianColors.ink,
                   fontFamily: AppTypography.headingFontFamily,
                   fontSize: 20,
@@ -149,7 +152,7 @@ class TechnicianProfileOptionsView extends StatelessWidget {
       return;
     }
 
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    await logoutToLogin(context);
   }
 
   static void _showMessage(BuildContext context, String message) {

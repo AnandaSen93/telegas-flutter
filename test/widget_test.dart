@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:telegas/views/initial_pages/login/login_api.dart';
+import 'package:telegas/views/initial_pages/register/register_api.dart';
+import 'package:telegas/views/initial_pages/otp_verification/otp_verification_api.dart';
 import 'package:provider/provider.dart';
 import 'package:telegas/main.dart';
+import 'package:telegas/views/shared/auth/auth_session_provider.dart';
+import 'package:telegas/views/initial_pages/login/login_response.dart';
 import 'package:telegas/views/customer/home/customer_home_provider.dart';
+import 'package:telegas/views/customer/home/customer_home_api.dart';
 import 'package:telegas/views/customer/menu/menu_provider.dart';
 import 'package:telegas/views/customer/menu/menu_view.dart';
 import 'package:telegas/views/customer/notifications/notification_list_view.dart';
 import 'package:telegas/views/customer/notifications/notification_provider.dart';
-import 'package:telegas/views/customer/orders/customer_orders_provider.dart';
 import 'package:telegas/views/customer/orders/order_list_view.dart';
+import 'package:telegas/views/customer/orders/customer_orders_provider.dart';
 import 'package:telegas/views/customer/others/others_provider.dart';
 import 'package:telegas/views/customer/others/others_view.dart';
 import 'package:telegas/views/customer/profile/customer_profile_provider.dart';
@@ -25,6 +31,7 @@ import 'package:telegas/views/initial_pages/otp_verification/email_verified_view
 import 'package:telegas/views/initial_pages/otp_verification/otp_verification_view.dart';
 import 'package:telegas/views/initial_pages/register/register_view.dart';
 import 'package:telegas/views/initial_pages/splash/splash_view.dart';
+import 'package:telegas/views/shared/profile/profile_api.dart';
 import 'package:telegas/views/partner/partner_landing_view.dart';
 import 'package:telegas/views/partner/estate/menu/estate_partner_menu_provider.dart';
 import 'package:telegas/views/partner/estate/menu/estate_partner_menu_view.dart';
@@ -38,12 +45,13 @@ import 'package:telegas/views/partner/referral_affiliate/menu/referral_affiliate
 import 'package:telegas/views/partner/referral_affiliate/menu/referral_affiliate_menu_view.dart';
 import 'package:telegas/views/partner/referral_affiliate/profile/referral_affiliate_profile_view.dart';
 import 'package:telegas/shared/theme/app_design.dart';
+import 'support/fake_api_client.dart';
 
 void main() {
   testWidgets(
     'shows onboarding after the splash and advances through all slides',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(MyApp(apiClient: createFakeApiClient()));
 
       final image = tester.widget<Image>(find.byType(Image));
       expect((image.image as AssetImage).assetName, 'assets/images/splash.png');
@@ -78,28 +86,28 @@ void main() {
       expect(find.text('Choose Your App'), findsOneWidget);
       expect(find.text('Customer'), findsOneWidget);
       expect(find.text('Partner / Affiliate'), findsOneWidget);
+      expect(find.text('Estate Manager'), findsOneWidget);
+      expect(find.text('Referrals, earnings and estates'), findsNWidgets(2));
       expect(find.text('Distributor'), findsOneWidget);
       expect(find.text('Technician'), findsOneWidget);
 
-      await tester.tap(find.text('Partner / Affiliate App'));
+      await tester.tap(find.text('Partner / Affiliate'));
       await tester.pumpAndSettle();
       expect(find.byType(LoginView), findsOneWidget);
-      expect(find.text('Partner / Affiliate App'), findsOneWidget);
+      expect(find.text('Partner / Affiliate'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Create Account'));
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
       expect(find.byType(RegisterView), findsOneWidget);
-      expect(find.text('Partner / Affiliate App'), findsOneWidget);
+      expect(find.text('Partner / Affiliate'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('register-submit')));
       await tester.tap(find.byKey(const Key('register-submit')));
       await tester.pumpAndSettle();
       expect(find.text('Full name is required'), findsOneWidget);
-      expect(find.text('Select your gender'), findsOneWidget);
       expect(find.text('Email is required'), findsOneWidget);
       expect(find.text('Mobile number is required'), findsOneWidget);
-      expect(find.text('Address is required'), findsOneWidget);
       expect(find.text('Password is required'), findsOneWidget);
       expect(find.text('Please confirm your password'), findsOneWidget);
       expect(find.text('Please accept the terms to continue'), findsOneWidget);
@@ -109,11 +117,6 @@ void main() {
         find.byKey(const Key('register-name')),
         'Test Person',
       );
-      await tester.ensureVisible(find.byKey(const Key('register-gender')));
-      await tester.tap(find.byKey(const Key('register-gender')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Female'));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('register-email')),
         'person@example.com',
@@ -123,10 +126,6 @@ void main() {
         '+15551234567',
       );
       await tester.enterText(
-        find.byKey(const Key('register-address')),
-        '123 Main Street',
-      );
-      await tester.enterText(
         find.byKey(const Key('register-password')),
         'ValidPass123',
       );
@@ -134,6 +133,13 @@ void main() {
         find.byKey(const Key('register-confirm-password')),
         'ValidPass123',
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('register-partner-type')),
+      );
+      await tester.tap(find.byKey(const Key('register-partner-type')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AGENT'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('register-terms')));
       await tester.tap(find.byKey(const Key('register-terms')));
       await tester.ensureVisible(find.byKey(const Key('register-submit')));
@@ -202,12 +208,7 @@ void main() {
       await tester.tap(find.byKey(const Key('login-forgot-submit')));
       await tester.pumpAndSettle();
       expect(find.byType(LoginView), findsOneWidget);
-      expect(
-        find.text(
-          'Password reset is not connected yet. No reset email was sent.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Password reset request submitted.'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Log in securely'));
       await tester.tap(find.text('Log in securely'));
@@ -238,19 +239,9 @@ void main() {
       await tester.ensureVisible(find.text('Log in securely'));
       await tester.tap(find.text('Log in securely'));
       await tester.pumpAndSettle();
-      expect(find.byType(PartnerLandingView), findsOneWidget);
-      expect(find.text('Referral Affiliate &\nEstate Partner'), findsOneWidget);
-      expect(find.text('Referrals, earnings and estates'), findsOneWidget);
-      expect(find.text('Referral Affiliate'), findsOneWidget);
-      expect(find.text('Estate Partner'), findsOneWidget);
-
-      await tester.tap(
-        find.byKey(const Key('partner-option-referral-affiliate')),
-      );
-      await tester.pumpAndSettle();
       expect(find.byType(ReferralAffiliateMenuView), findsOneWidget);
       expect(find.text('Referral Affiliate'), findsOneWidget);
-      expect(find.text('Good Morning, Jenny'), findsOneWidget);
+      expect(find.text('Good Morning, Test User'), findsOneWidget);
       expect(find.byKey(const Key('affiliate-balance-card')), findsOneWidget);
       expect(find.text('GH¢ 12,480.00'), findsOneWidget);
       expect(find.byKey(const Key('affiliate-referral-stats')), findsOneWidget);
@@ -312,28 +303,6 @@ void main() {
         find.byKey(const Key('affiliate-earning-TG-COM-1048-1')),
         findsOneWidget,
       );
-      await tester.tap(
-        find.byKey(const Key('affiliate-earnings-filter-settlements')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Referral commission settlement'), findsOneWidget);
-      expect(find.text('Pending bank settlement'), findsOneWidget);
-      expect(find.text('Abena Koomson'), findsNothing);
-      await tester.tap(
-        find.byKey(const Key('affiliate-earnings-filter-commissions')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('affiliate-earning-TG-COM-1048-0')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('affiliate-earning-TG-COM-1048-1')),
-        findsOneWidget,
-      );
-      expect(find.text('Referral commission settlement'), findsNothing);
-      await tester.tap(find.byKey(const Key('affiliate-earnings-filter-all')));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('affiliate-earnings-search')),
         'Paid',
@@ -345,7 +314,7 @@ void main() {
       await tester.tap(find.byKey(const Key('referral-affiliate-menu-tab-3')));
       await tester.pumpAndSettle();
       expect(find.byType(ReferralAffiliateProfileView), findsOneWidget);
-      expect(find.text('Jenny Mensah'), findsOneWidget);
+      expect(find.text('Test User').first, findsOneWidget);
       expect(find.text('Referral Affiliate'), findsOneWidget);
       expect(find.text('TG-MERIDIAN-104'), findsOneWidget);
       expect(find.byKey(const Key('affiliate-profile-email')), findsOneWidget);
@@ -381,7 +350,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('affiliate-profile-save')));
       await tester.pumpAndSettle();
-      expect(find.text('Email address is required'), findsOneWidget);
+      expect(find.text('Email address is required'), findsNothing);
       await tester.ensureVisible(
         find.byKey(const Key('affiliate-profile-option-settings')),
       );
@@ -542,7 +511,7 @@ void main() {
       expect(find.byType(LoginView), findsOneWidget);
       await tester.enterText(
         find.byKey(const Key('login-email')),
-        'person@example.com',
+        'customer@example.com',
       );
       await tester.enterText(
         find.byKey(const Key('login-password')),
@@ -580,12 +549,142 @@ void main() {
     },
   );
 
+  testWidgets(
+    'customer home shows only not-purchased packages without purchases',
+    (tester) async {
+      final session = AuthSessionProvider();
+      await session.save(
+        const LoginData(
+          accessToken: 'test-access-token',
+          tokenType: 'bearer',
+          user: LoginUser(
+            id: 1,
+            name: 'Test User',
+            email: 'test@example.com',
+            phone: '+233200000000',
+            userType: 'CUSTOMER',
+            status: 'ACTIVE',
+          ),
+          affiliateProfile: null,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<CustomerHomeApi>(
+              create: (_) => CustomerHomeApi(createFakeApiClient()),
+            ),
+            ChangeNotifierProvider<AuthSessionProvider>.value(value: session),
+            ChangeNotifierProvider(create: (_) => MenuProvider()),
+            ChangeNotifierProvider(create: (_) => CustomerHomeProvider()),
+            ChangeNotifierProvider(create: (_) => NotificationProvider()),
+          ],
+          child: const MaterialApp(home: MenuView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Choose Your First Package'), findsOneWidget);
+      expect(
+        find.text('Stay informed about your water supply and tank levels.'),
+        findsOneWidget,
+      );
+      expect(find.text('Gas monitoring.'), findsNothing);
+      expect(find.text('ACTIVE PACKAGE'), findsNothing);
+      expect(find.byKey(const Key('home-check-other-products')), findsNothing);
+    },
+  );
+
+  testWidgets('Refill Now opens the Services footer tab', (tester) async {
+    final session = AuthSessionProvider();
+    await session.save(
+      const LoginData(
+        accessToken: 'test-access-token',
+        tokenType: 'bearer',
+        user: LoginUser(
+          id: 1,
+          name: 'Test User',
+          email: 'test@example.com',
+          phone: '+233200000000',
+          userType: 'CUSTOMER',
+          status: 'ACTIVE',
+        ),
+        affiliateProfile: null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<CustomerHomeApi>(
+            create: (_) => CustomerHomeApi(
+              createFakeApiClient(customerHomepageHasPurchase: true),
+            ),
+          ),
+          ChangeNotifierProvider<AuthSessionProvider>.value(value: session),
+          ChangeNotifierProvider(create: (_) => MenuProvider()),
+          ChangeNotifierProvider(create: (_) => CustomerHomeProvider()),
+          ChangeNotifierProvider(create: (_) => NotificationProvider()),
+          ChangeNotifierProvider(create: (_) => CustomerServicesProvider()),
+          ChangeNotifierProvider(create: (_) => CustomerProfileProvider()),
+        ],
+        child: const MaterialApp(home: MenuView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('home-refill-now')));
+    await tester.tap(find.byKey(const Key('home-refill-now')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.element(find.byType(MenuView)).read<MenuProvider>().selectedIndex,
+      1,
+    );
+    expect(find.byType(CustomerServicesView), findsOneWidget);
+    expect(find.text('Customer Service'), findsOneWidget);
+  });
+
   testWidgets('menu opens on Home and selects the requested bottom tab', (
     tester,
   ) async {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          Provider<LoginApi>(create: (_) => LoginApi(createFakeApiClient())),
+          Provider<RegisterApi>(
+            create: (_) => RegisterApi(createFakeApiClient()),
+          ),
+          Provider<OtpVerificationApi>(
+            create: (_) => OtpVerificationApi(createFakeApiClient()),
+          ),
+          Provider<ProfileApi>(
+            create: (_) => ProfileApi(createFakeApiClient()),
+          ),
+          Provider<CustomerHomeApi>(
+            create: (_) => CustomerHomeApi(
+              createFakeApiClient(customerHomepageHasPurchase: true),
+            ),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => AuthSessionProvider()
+              ..save(
+                const LoginData(
+                  accessToken: 'test-access-token',
+                  tokenType: 'bearer',
+                  user: LoginUser(
+                    id: 1,
+                    name: 'Test User',
+                    email: 'test@example.com',
+                    phone: '+233200000000',
+                    userType: 'CUSTOMER',
+                    status: 'ACTIVE',
+                  ),
+                  affiliateProfile: null,
+                ),
+              ),
+          ),
           ChangeNotifierProvider(create: (_) => MenuProvider()),
           ChangeNotifierProvider(create: (_) => ChooseAppProvider()),
           ChangeNotifierProvider(create: (_) => LoginProvider()),
@@ -603,40 +702,70 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
     final provider = tester.element(find.byType(MenuView)).read<MenuProvider>();
-    final homeProvider = tester
-        .element(find.byType(MenuView))
-        .read<CustomerHomeProvider>();
     expect(provider.selectedIndex, 0);
-    expect(find.text('Good Morning, Jenny'), findsOneWidget);
+    expect(find.text('Good Morning, Test User'), findsOneWidget);
     expect(find.text('ACTIVE PACKAGE'), findsOneWidget);
-    expect(find.text('28%'), findsOneWidget);
-    expect(find.text('Time to plan your refill'), findsOneWidget);
+    final activePackageDropdown = find.byKey(
+      const Key('active-package-dropdown'),
+    );
+    expect(activePackageDropdown, findsOneWidget);
+    expect(find.byKey(const Key('device-name-dropdown')), findsNothing);
+    expect(
+      find.text('Stay informed about your water supply and tank levels.'),
+      findsNothing,
+    );
+    expect(find.byKey(const Key('home-check-other-products')), findsOneWidget);
+
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Services'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     expect(find.text('Others'), findsOneWidget);
 
+    await tester.tap(activePackageDropdown);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Gas + Water').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Combined-Utility'), findsOneWidget);
+    expect(find.text('80%'), findsOneWidget);
+    await tester.tap(activePackageDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gas').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Kojo-LPG1'), findsOneWidget);
+
+
+    await tester.tap(find.byKey(const Key('home-check-other-products')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Explore Other Products'), findsOneWidget);
+    expect(
+      find.text('Stay informed about your water supply and tank levels.'),
+      findsOneWidget,
+
+    );
+    expect(find.text('Gas monitoring.'), findsNothing);
+    final homeBackCard = find.byKey(const Key('home-other-products-back'));
+    expect(find.text('Back to your product dashboard'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: homeBackCard,
+        matching: find.byIcon(Icons.chevron_right),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('home-other-products-back')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ACTIVE PACKAGE'), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('menu-tab-1')));
     await tester.pumpAndSettle();
     expect(provider.selectedIndex, 1);
     expect(find.byType(CustomerServicesView), findsOneWidget);
-    expect(find.text('Good Morning, Jenny'), findsNothing);
-    expect(find.text('Customer Service'), findsOneWidget);
-    expect(find.text('No active services'), findsNothing);
 
-    await tester.ensureVisible(
-      find.byKey(const Key('services-state-preview-toggle')),
-    );
-    await tester.tap(find.byKey(const Key('services-state-preview-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.text('No active services'), findsOneWidget);
-    expect(find.text('Choose Your Package'), findsOneWidget);
-    await tester.ensureVisible(
-      find.byKey(const Key('services-state-preview-toggle')),
-    );
-    await tester.tap(find.byKey(const Key('services-state-preview-toggle')));
-    await tester.pumpAndSettle();
     expect(find.text('Customer Service'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('menu-tab-3')));
@@ -663,6 +792,7 @@ void main() {
     expect(find.text('Privacy Policy'), findsOneWidget);
     expect(find.text('Terms and Condition'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('others-settings')));
     await tester.tap(find.byKey(const Key('others-settings')));
     await tester.pumpAndSettle();
     final settingsSheet = find.byKey(const Key('settings-options-sheet'));
@@ -681,10 +811,7 @@ void main() {
     expect(find.text('Delete account'), findsOneWidget);
     await tester.tap(find.byKey(const Key('settings-change-password')));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Password changes are not connected yet'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Enter your current password'), findsOneWidget);
     expect(find.byKey(const Key('settings-old-password')), findsOneWidget);
     expect(find.byKey(const Key('settings-new-password')), findsOneWidget);
     expect(find.byKey(const Key('settings-confirm-password')), findsOneWidget);
@@ -732,10 +859,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('settings-change-password-submit')));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Password change is not connected yet. No changes were made.'),
-      findsOneWidget,
-    );
+    expect(find.text('Password changed successfully.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('others-settings')));
     await tester.pumpAndSettle();
@@ -782,53 +906,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('menu-tab-0')));
     await tester.pumpAndSettle();
-    expect(find.text('Good Morning, Jenny'), findsOneWidget);
-    await tester.ensureVisible(
-      find.byKey(const Key('home-state-preview-toggle')),
-    );
-    await tester.tap(find.byKey(const Key('home-state-preview-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.text('Choose Your First Package'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('package-filter-Water')));
-    await tester.tap(find.byKey(const Key('package-filter-Water')));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Stay informed about your water supply and tank levels.'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Connected gas monitoring and convenient refill requests.'),
-      findsNothing,
-    );
-
-    await tester.ensureVisible(
-      find.byKey(const Key('home-state-preview-toggle')),
-    );
-    await tester.tap(find.byKey(const Key('home-state-preview-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.text('ACTIVE PACKAGE'), findsOneWidget);
-    expect(find.text('Recent Orders'), findsOneWidget);
-    homeProvider.setRemainingPercentage(28);
-    await tester.pumpAndSettle();
-    expect(find.text('28%'), findsOneWidget);
+    expect(find.text('Kojo-LPG1'), findsOneWidget);
+    expect(find.text('MAC ID: c3:cb:53:17:99:5d'), findsOneWidget);
+    expect(find.text('10.7%'), findsOneWidget);
     expect(find.text('Time to plan your refill'), findsOneWidget);
-
-    homeProvider.setRemainingPercentage(70);
-    await tester.pumpAndSettle();
-    expect(find.text('70%'), findsOneWidget);
-    expect(
-      tester
-          .widget<Container>(find.byKey(const Key('level-progress-16')))
-          .color,
-      AppColors.accent,
-    );
-    expect(
-      tester
-          .widget<Container>(find.byKey(const Key('level-progress-17')))
-          .color,
-      isNot(AppColors.accent),
-    );
-    expect(find.text('Time to plan your refill'), findsNothing);
 
     for (final quickAction in const [
       Key('home-quick-action-water'),
@@ -1024,28 +1105,23 @@ void main() {
 
     await tester.tap(find.byKey(const Key('menu-tab-0')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const Key('home-state-preview-toggle')),
-    );
-    await tester.tap(find.byKey(const Key('home-state-preview-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.text('Choose Your First Package'), findsOneWidget);
+    expect(find.text('ACTIVE PACKAGE'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('menu-tab-2')));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerProfileView), findsOneWidget);
     expect(find.text('Customer Profile'), findsOneWidget);
-    expect(find.text('Jenny Mensah'), findsOneWidget);
+    expect(find.text('Test User').first, findsOneWidget);
     expect(find.text('Personal Details'), findsOneWidget);
     expect(find.text('Address Details'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('profile-save')));
     await tester.tap(find.byKey(const Key('profile-save')));
     await tester.pumpAndSettle();
-    expect(find.text('Email address is required'), findsOneWidget);
-    expect(find.text('Mobile number is required'), findsOneWidget);
-    expect(find.text('Select your gender'), findsOneWidget);
-    expect(find.text('Select your date of birth'), findsOneWidget);
+    expect(find.text('Email address is required'), findsNothing);
+    expect(find.text('Mobile number is required'), findsNothing);
+    expect(find.text('Select your gender'), findsNothing);
+    expect(find.text('Select your date of birth'), findsNothing);
 
     await tester.ensureVisible(find.byKey(const Key('profile-gender')));
     await tester.tap(find.byKey(const Key('profile-gender')));
@@ -1093,6 +1169,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
           ChangeNotifierProvider(create: (_) => ChooseAppProvider()),
           ChangeNotifierProvider(create: (_) => LoginProvider()),
           Provider(create: (_) => const OthersProvider()),

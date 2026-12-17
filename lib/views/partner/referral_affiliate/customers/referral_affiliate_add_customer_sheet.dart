@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_customers_provider.dart';
 import '../profile/referral_affiliate_profile_provider.dart';
 
@@ -274,6 +275,7 @@ class _ReferralAffiliateAddCustomerSheetState
                     Text(
                       _isEditing ? 'Update Customer' : 'Add Customer',
                       style: const TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: _ink,
                         fontFamily: AppTypography.headingFontFamily,
                         fontSize: 20,

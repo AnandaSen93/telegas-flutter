@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/models/job_status.dart';
+import '../../../shared/theme/app_design.dart';
 import '../orders/distributor_orders_provider.dart';
 
 import '../../../shared/theme/app_design.dart';
@@ -29,6 +30,7 @@ class DistributorJobsView extends StatelessWidget {
                 Text(
                   'Jobs',
                   style: TextStyle(
+                    fontFamily: AppTypography.headingFontFamily,
                     color: _ink,
                     fontFamily: AppTypography.headingFontFamily,
                     fontSize: 26,

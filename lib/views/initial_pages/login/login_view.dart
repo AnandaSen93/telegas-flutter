@@ -1,22 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
+import '../../shared/api/api_exception.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import 'login_api.dart';
+import '../splash/authenticated_home.dart';
 import '../../../shared/theme/app_design.dart';
 import '../choose_app/choose_app_provider.dart';
-import '../../customer/menu/menu_view.dart';
-import '../../customer/role_home/role_home_placeholder_view.dart';
-import '../../distributor/menu/distributor_menu_provider.dart';
-import '../../distributor/menu/distributor_menu_view.dart';
-import '../../distributor/notifications/distributor_notifications_provider.dart';
-import '../../distributor/orders/distributor_orders_provider.dart';
-import '../../distributor/profile/distributor_profile_provider.dart';
-import '../../partner/partner_landing_view.dart';
-import '../../technician/jobs/technician_jobs_provider.dart';
-import '../../technician/menu/technician_menu_provider.dart';
-import '../../technician/menu/technician_menu_view.dart';
-import '../../technician/notifications/technician_notifications_provider.dart';
-import '../../technician/profile/technician_profile_provider.dart';
 import 'login_provider.dart';
 
 class LoginView extends StatefulWidget {
@@ -30,6 +20,7 @@ class _LoginViewState extends State<LoginView> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -66,8 +57,8 @@ class _LoginViewState extends State<LoginView> {
     return null;
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) {
       return;
     }
 
@@ -78,68 +69,88 @@ class _LoginViewState extends State<LoginView> {
       return;
     }
 
-    // TODO: Replace this validated demo navigation with the authentication API response.
-    if (selectedApp == ChooseAppProvider.customerApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const MenuView()),
-      );
-      return;
-    }
+    setState(() {
+      _isSubmitting = true;
+    });
 
-    if (selectedApp == ChooseAppProvider.partnerApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const PartnerLandingView()),
+    try {
+      final response = await context.read<LoginApi>().login(
+        emailOrPhone: _emailController.text.trim(),
+        password: _passwordController.text,
       );
-      return;
-    }
+      if (!mounted) {
+        return;
+      }
 
-    if (selectedApp == ChooseAppProvider.distributorApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => DistributorMenuProvider(),
-            child: ChangeNotifierProvider(
-              create: (_) => DistributorOrdersProvider(),
-              child: ChangeNotifierProvider(
-                create: (_) => DistributorProfileProvider(),
-                child: ChangeNotifierProvider(
-                  create: (_) => DistributorNotificationsProvider(),
-                  child: const DistributorMenuView(),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
+      final accountApp = _appForUserType(response.data.user.userType);
+      if (accountApp == null) {
+        _showUnavailableMessage(
+          'This account has an unsupported role: ${response.data.user.userType}.',
+        );
+        return;
+      }
+      if (accountApp != selectedApp) {
+        _showUnavailableMessage(
+          'This account belongs to ${accountApp.trim()}. '
+          'Select that app and try again.',
+        );
+        return;
+      }
 
-    if (selectedApp == ChooseAppProvider.technicianApp) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => TechnicianMenuProvider(),
-            child: ChangeNotifierProvider(
-              create: (_) => TechnicianJobsProvider(),
-              child: ChangeNotifierProvider(
-                create: (_) => TechnicianProfileProvider(),
-                child: ChangeNotifierProvider(
-                  create: (_) => TechnicianNotificationsProvider(),
-                  child: const TechnicianMenuView(),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
+      final home = authenticatedHomeFor(response.data);
+      if (home == null) {
+        _showUnavailableMessage(
+          'This account has an unsupported role: ${response.data.user.userType}.',
+        );
+        return;
+      }
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => RoleHomePlaceholderView(role: selectedApp),
-      ),
-    );
+      try {
+        await context.read<AuthSessionProvider>().save(response.data);
+      } on AuthSessionStorageException catch (error) {
+        if (mounted) {
+          _showUnavailableMessage(error.message);
+        }
+        return;
+      }
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute<void>(builder: (_) => home));
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showUnavailableMessage(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _showUnavailableMessage(
+          'The server returned an invalid login response.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  String? _appForUserType(String userType) {
+    switch (userType.toUpperCase()) {
+      case 'CUSTOMER':
+        return ChooseAppProvider.customerApp;
+      case 'AFFILIATE':
+        return ChooseAppProvider.partnerApp;
+      case 'ESTATE_MANAGER':
+        return ChooseAppProvider.estateManagerApp;
+      case 'DISTRIBUTOR':
+        return ChooseAppProvider.distributorApp;
+      case 'TECHNICIAN':
+        return ChooseAppProvider.technicianApp;
+      default:
+        return null;
+    }
   }
 
   void _showUnavailableMessage(String message) {
@@ -150,84 +161,104 @@ class _LoginViewState extends State<LoginView> {
 
   Future<void> _showForgotPasswordDialog() async {
     final resetFormKey = GlobalKey<FormState>();
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const Key('login-forgot-dialog'),
-        backgroundColor: AppColors.navy,
-        title: const Text(
-          'Reset your password',
-          style: TextStyle(
-            color: AppColors.white,
-            fontFamily: AppTypography.headingFontFamily,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    try {
+      final submittedEmail = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const Key('login-forgot-dialog'),
+          backgroundColor: AppColors.navy,
+          title: const Text(
+            'Reset your password',
+            style: TextStyle(
+              fontFamily: AppTypography.headingFontFamily,
+              color: AppColors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        content: Form(
-          key: resetFormKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Enter the email address linked to your TeleGas account. '
-                'If it is registered, password reset instructions can be sent '
-                'to that address.',
-                style: AppTypography.description,
-              ),
-              const SizedBox(height: 18),
-              TextFormField(
-                key: const Key('login-forgot-email'),
-                initialValue: _emailController.text.trim(),
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                style: _fieldTextStyle,
-                decoration: _fieldDecoration(
-                  hintText: 'Enter your email address',
-                  prefixIcon: Icons.mail_outline,
+          content: Form(
+            key: resetFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Enter the email address linked to your TeleGas account. '
+                  'If it is registered, password reset instructions can be sent '
+                  'to that address.',
+                  style: AppTypography.description,
                 ),
-                validator: _validateEmail,
+                const SizedBox(height: 18),
+                TextFormField(
+                  key: const Key('login-forgot-email'),
+                  controller: resetEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  style: _fieldTextStyle,
+                  decoration: _fieldDecoration(
+                    hintText: 'Enter your email address',
+                    prefixIcon: Icons.mail_outline,
+                  ),
+                  validator: _validateEmail,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              key: const Key('login-forgot-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.textMuted),
               ),
-            ],
-          ),
+            ),
+            FilledButton(
+              key: const Key('login-forgot-submit'),
+              onPressed: () {
+                if (!(resetFormKey.currentState?.validate() ?? false)) {
+                  return;
+                }
+                Navigator.of(
+                  dialogContext,
+                ).pop(resetEmailController.text.trim());
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.white,
+              ),
+              child: const Text('Submit'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            key: const Key('login-forgot-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-          FilledButton(
-            key: const Key('login-forgot-submit'),
-            onPressed: () {
-              if (!(resetFormKey.currentState?.validate() ?? false)) {
-                return;
-              }
-              Navigator.of(dialogContext).pop(true);
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: AppColors.white,
-            ),
-            child: const Text('Submit'),
-          ),
-        ],
-      ),
-    );
+      );
 
-    if (!mounted || submitted != true) {
-      return;
+      if (!mounted || submittedEmail == null) {
+        return;
+      }
+
+      await context.read<LoginApi>().forgotPassword(email: submittedEmail);
+      if (mounted) {
+        _showUnavailableMessage('Password reset request submitted.');
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showUnavailableMessage(error.message);
+      }
+    } on FormatException {
+      if (mounted) {
+        _showUnavailableMessage('The server returned an invalid response.');
+      }
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        resetEmailController.dispose();
+      });
     }
-
-    _showUnavailableMessage(
-      'Password reset is not connected yet. No reset email was sent.',
-    );
   }
 
   @override
@@ -407,7 +438,9 @@ class _LoginViewState extends State<LoginView> {
                                       width: double.infinity,
                                       height: 46,
                                       child: ElevatedButton(
-                                        onPressed: _submit,
+                                        onPressed: _isSubmitting
+                                            ? null
+                                            : _submit,
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppColors.accent,
                                           foregroundColor: AppColors.white,
@@ -417,15 +450,28 @@ class _LoginViewState extends State<LoginView> {
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                        child: const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Text('Log in securely'),
-                                            SizedBox(width: 8),
-                                            Icon(Icons.arrow_forward, size: 19),
-                                          ],
-                                        ),
+                                        child: _isSubmitting
+                                            ? const SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: AppColors.white,
+                                                    ),
+                                              )
+                                            : const Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text('Log in securely'),
+                                                  SizedBox(width: 8),
+                                                  Icon(
+                                                    Icons.arrow_forward,
+                                                    size: 19,
+                                                  ),
+                                                ],
+                                              ),
                                       ),
                                     ),
                                     const SizedBox(height: 20),
@@ -489,6 +535,7 @@ class _LoginViewState extends State<LoginView> {
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: AppColors.navy.withValues(alpha: 0.5),
+      errorStyle: AppTypography.formError,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
       border: InputBorder.none,
       enabledBorder: InputBorder.none,

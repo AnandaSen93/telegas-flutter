@@ -30,7 +30,7 @@ class AppNotification {
 }
 
 class NotificationProvider extends ChangeNotifier {
-  final List<AppNotification> _notifications = [
+  static const _initialNotifications = <AppNotification>[
     const AppNotification(
       id: 'low-gas',
       title: 'Low gas alert',
@@ -72,6 +72,7 @@ class NotificationProvider extends ChangeNotifier {
       isRead: true,
     ),
   ];
+  final List<AppNotification> _notifications = List.of(_initialNotifications);
 
   NotificationFilter _filter = NotificationFilter.all;
 
@@ -86,6 +87,14 @@ class NotificationProvider extends ChangeNotifier {
     NotificationFilter.read =>
       notifications.where((item) => item.isRead).toList(),
   };
+
+  void clearSessionData() {
+    _filter = NotificationFilter.all;
+    _notifications
+      ..clear()
+      ..addAll(_initialNotifications);
+    notifyListeners();
+  }
 
   void setFilter(NotificationFilter filter) {
     if (_filter == filter) {

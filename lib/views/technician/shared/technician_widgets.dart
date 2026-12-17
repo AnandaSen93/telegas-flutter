@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/models/job_status.dart';
+import '../../../shared/theme/app_design.dart';
 import '../jobs/technician_jobs_provider.dart';
 import '../notifications/technician_notifications_provider.dart';
 import '../notifications/technician_notifications_view.dart';
@@ -42,6 +43,7 @@ class TechnicianPageHeader extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
+                    fontFamily: AppTypography.headingFontFamily,
                     color: TechnicianColors.ink,
                     fontFamily: AppTypography.headingFontFamily,
                     fontSize: 26,
@@ -155,6 +157,7 @@ class TechnicianSectionBanner extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
+              fontFamily: AppTypography.headingFontFamily,
               color: Colors.white,
               fontFamily: AppTypography.headingFontFamily,
               fontSize: 20,
@@ -265,6 +268,7 @@ class TechnicianJobCard extends StatelessWidget {
                     Text(
                       job.id,
                       style: const TextStyle(
+                        fontFamily: AppTypography.headingFontFamily,
                         color: TechnicianColors.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
