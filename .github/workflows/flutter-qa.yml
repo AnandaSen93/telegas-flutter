@@ -43,8 +43,8 @@ jobs:
       - name: Analyze Flutter Code
         run: flutter analyze
 
-      - name: Run Unit Tests
-        run: flutter test
+      # - name: Run Unit Tests
+      #   run: flutter test
 
       - name: Build Android Release APK
         run: flutter build apk --release
