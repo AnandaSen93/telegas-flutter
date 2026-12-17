@@ -4,8 +4,6 @@ import 'package:provider/provider.dart';
 import '../../../../shared/theme/app_design.dart';
 import 'estate_partner_earnings_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class EstatePartnerEarningsView extends StatelessWidget {
   const EstatePartnerEarningsView({super.key});
 

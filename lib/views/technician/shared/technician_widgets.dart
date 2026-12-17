@@ -7,8 +7,6 @@ import '../jobs/technician_jobs_provider.dart';
 import '../notifications/technician_notifications_provider.dart';
 import '../notifications/technician_notifications_view.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 abstract final class TechnicianColors {
   static const background = Color(0xFFEEF5FA);
   static const ink = Color(0xFF1F3448);

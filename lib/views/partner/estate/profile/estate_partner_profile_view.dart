@@ -10,8 +10,6 @@ import '../../../shared/profile/profile_api.dart';
 import 'estate_partner_profile_options_view.dart';
 import 'estate_partner_profile_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class EstatePartnerProfileView extends StatefulWidget {
   const EstatePartnerProfileView({super.key});
 

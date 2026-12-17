@@ -4,7 +4,6 @@ import '../../../../shared/theme/app_design.dart';
 import '../../../shared/auth/auth_session_actions.dart';
 import '../../../shared/auth/change_password_request.dart';
 
-
 class EstatePartnerProfileOptionsView extends StatelessWidget {
   const EstatePartnerProfileOptionsView({super.key});
 

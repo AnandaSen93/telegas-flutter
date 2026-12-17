@@ -736,7 +736,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kojo-LPG1'), findsOneWidget);
 
-
     await tester.tap(find.byKey(const Key('home-check-other-products')));
     await tester.pumpAndSettle();
 
@@ -744,7 +743,6 @@ void main() {
     expect(
       find.text('Stay informed about your water supply and tank levels.'),
       findsOneWidget,
-
     );
     expect(find.text('Gas monitoring.'), findsNothing);
     final homeBackCard = find.byKey(const Key('home-other-products-back'));

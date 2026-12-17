@@ -21,15 +21,13 @@ class OtpVerificationApi {
     ),
   );
 
-  Future<JsonMap> verifyEmail({
-    required String email,
-    required String otp,
-  }) => _checked(
-    _client.post(
-      ApiEndpoints.verifyPreRegistrationEmail,
-      body: {'email': email, 'otp': otp},
-    ),
-  );
+  Future<JsonMap> verifyEmail({required String email, required String otp}) =>
+      _checked(
+        _client.post(
+          ApiEndpoints.verifyPreRegistrationEmail,
+          body: {'email': email, 'otp': otp},
+        ),
+      );
 
   Future<JsonMap> _checked(Future<JsonMap> response) async {
     final json = await response;

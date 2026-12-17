@@ -5,8 +5,6 @@ import '../../../shared/theme/app_design.dart';
 import '../choose_app/choose_app_view.dart';
 import 'onboarding_provider.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class OnboardingView extends StatefulWidget {
   const OnboardingView({super.key});
 

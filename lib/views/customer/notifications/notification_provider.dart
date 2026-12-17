@@ -31,7 +31,7 @@ class AppNotification {
 
 class NotificationProvider extends ChangeNotifier {
   static const _initialNotifications = <AppNotification>[
-    const AppNotification(
+    AppNotification(
       id: 'low-gas',
       title: 'Low gas alert',
       message: 'Your gas level is getting low. Plan a refill soon.',
@@ -39,7 +39,7 @@ class NotificationProvider extends ChangeNotifier {
       icon: Icons.local_fire_department_outlined,
       isRead: false,
     ),
-    const AppNotification(
+    AppNotification(
       id: 'order-delivered',
       title: 'Order delivered',
       message: 'Your order TG-ORD-1001 has been delivered.',
@@ -47,7 +47,7 @@ class NotificationProvider extends ChangeNotifier {
       icon: Icons.local_shipping_outlined,
       isRead: false,
     ),
-    const AppNotification(
+    AppNotification(
       id: 'payment-received',
       title: 'Payment received',
       message: 'Your recent TeleGas payment was received.',
@@ -55,7 +55,7 @@ class NotificationProvider extends ChangeNotifier {
       icon: Icons.receipt_long_outlined,
       isRead: false,
     ),
-    const AppNotification(
+    AppNotification(
       id: 'service-scheduled',
       title: 'Service scheduled',
       message: 'A technician visit has been scheduled for your account.',
@@ -63,7 +63,7 @@ class NotificationProvider extends ChangeNotifier {
       icon: Icons.event_available_outlined,
       isRead: true,
     ),
-    const AppNotification(
+    AppNotification(
       id: 'welcome',
       title: 'Welcome to TeleGas',
       message: 'Manage your gas and water services from one place.',

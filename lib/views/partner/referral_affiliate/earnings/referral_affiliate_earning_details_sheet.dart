@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_earnings_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class ReferralAffiliateEarningDetailsSheet extends StatelessWidget {
   const ReferralAffiliateEarningDetailsSheet({
     super.key,

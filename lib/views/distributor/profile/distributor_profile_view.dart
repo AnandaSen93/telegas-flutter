@@ -10,8 +10,6 @@ import '../../shared/profile/profile_api.dart';
 import 'distributor_profile_options_view.dart';
 import 'distributor_profile_provider.dart';
 
-import '../../../shared/theme/app_design.dart';
-
 class DistributorProfileView extends StatefulWidget {
   const DistributorProfileView({super.key});
 

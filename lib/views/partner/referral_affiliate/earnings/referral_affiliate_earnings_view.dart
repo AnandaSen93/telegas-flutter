@@ -5,8 +5,6 @@ import '../../../../shared/theme/app_design.dart';
 import 'referral_affiliate_earning_details_sheet.dart';
 import 'referral_affiliate_earnings_provider.dart';
 
-import '../../../../shared/theme/app_design.dart';
-
 class ReferralAffiliateEarningsView extends StatelessWidget {
   const ReferralAffiliateEarningsView({super.key});
 
