@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../customer/menu/menu_view.dart';
 import '../../distributor/menu/distributor_menu_provider.dart';
 import '../../distributor/menu/distributor_menu_view.dart';
+import '../../distributor/home/distributor_home_provider.dart';
 import '../../distributor/notifications/distributor_notifications_provider.dart';
 import '../../distributor/orders/distributor_orders_provider.dart';
 import '../../distributor/profile/distributor_profile_provider.dart';
+import '../../distributor/technicians/distributor_technicians_provider.dart';
 import '../../partner/estate/earnings/estate_partner_earnings_provider.dart';
 import '../../partner/estate/home/estate_partner_home_provider.dart';
 import '../../partner/estate/menu/estate_partner_menu_provider.dart';
@@ -36,8 +38,12 @@ Widget? authenticatedHomeFor(LoginData session) {
       return MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => DistributorMenuProvider()),
+          ChangeNotifierProvider(create: (_) => DistributorHomeProvider()),
           ChangeNotifierProvider(create: (_) => DistributorOrdersProvider()),
           ChangeNotifierProvider(create: (_) => DistributorProfileProvider()),
+          ChangeNotifierProvider(
+            create: (_) => DistributorTechniciansProvider(),
+          ),
           ChangeNotifierProvider(
             create: (_) => DistributorNotificationsProvider(),
           ),

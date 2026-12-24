@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Work & Assignments'), findsOneWidget);
     final pageTitle = tester.widget<Text>(find.text('Work & Assignments'));
     expect(pageTitle.style?.fontSize, 26);
-    expect(pageTitle.style?.fontWeight, FontWeight.w600);
+    expect(pageTitle.style?.fontWeight, FontWeight.w700);
     expect(
       tester
           .getSize(find.byKey(const Key('technician-search-search-my-jobs...')))

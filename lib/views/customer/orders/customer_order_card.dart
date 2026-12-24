@@ -59,7 +59,8 @@ class CustomerOrderCard extends StatelessWidget {
               for (var index = 0; index < 4; index++) ...[
                 Expanded(
                   child: _OrderProgress(
-                    color: index < order.completedProgressSteps
+                    key: Key('order-progress-$index'),
+                    color: index < order.deliveryProgressSteps
                         ? AppColors.accent
                         : AppColors.navy,
                   ),
@@ -135,7 +136,7 @@ class CustomerOrderCard extends StatelessWidget {
 }
 
 class _OrderProgress extends StatelessWidget {
-  const _OrderProgress({required this.color});
+  const _OrderProgress({super.key, required this.color});
 
   final Color color;
 

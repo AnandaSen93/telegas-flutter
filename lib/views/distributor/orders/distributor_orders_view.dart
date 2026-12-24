@@ -1,19 +1,52 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import 'distributor_order_assignment_sheet.dart';
+import 'distributor_orders_api.dart';
 import 'distributor_orders_provider.dart';
 
-class DistributorOrdersView extends StatelessWidget {
+class DistributorOrdersView extends StatefulWidget {
   const DistributorOrdersView({super.key});
 
+  @override
+  State<DistributorOrdersView> createState() => _DistributorOrdersViewState();
+}
+
+class _DistributorOrdersViewState extends State<DistributorOrdersView> {
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadPage(context, 1, forceReload: true);
+    });
+  }
+
+  void _loadPage(BuildContext context, int page, {bool forceReload = false}) {
+    unawaited(
+      context.read<DistributorOrdersProvider>().loadPage(
+        context.read<DistributorOrdersApi>(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        page: page,
+        forceReload: forceReload,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final orders = context.watch<DistributorOrdersProvider>().orders;
+    final provider = context.watch<DistributorOrdersProvider>();
+    final orders = provider.orders;
 
     return SafeArea(
       child: Column(
@@ -36,7 +69,7 @@ class DistributorOrdersView extends StatelessWidget {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Live demo records for today’s operations.',
+                  'Your distributor orders.',
                   style: TextStyle(color: _muted, fontSize: 13),
                 ),
               ],
@@ -67,26 +100,130 @@ class DistributorOrdersView extends StatelessWidget {
               ),
             ),
           ),
+          if (provider.isLoading && provider.hasLoaded)
+            const LinearProgressIndicator(
+              key: Key('distributor-orders-loading-more'),
+              minHeight: 2,
+            ),
           Expanded(
-            child: orders.isEmpty
+            child: !provider.hasLoaded && provider.isLoading
                 ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No orders match your search.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 13),
-                      ),
+                    child: CircularProgressIndicator(
+                      key: Key('distributor-orders-loading'),
                     ),
                   )
-                : ListView.separated(
-                    key: const Key('distributor-orders-list'),
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-                    itemCount: orders.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) =>
-                        _OrderCard(order: orders[index]),
-                  ),
+                : !provider.hasLoaded && provider.error != null
+                ? _OrdersMessage(
+                    message: provider.error!,
+                    actionLabel: 'Try again',
+                    onAction: () =>
+                        _loadPage(context, provider.page, forceReload: true),
+                  )
+                : provider.error != null
+                ? Column(
+                    children: [
+                      _OrdersMessage(
+                        message: provider.error!,
+                        actionLabel: 'Retry',
+                        onAction: () => _loadPage(
+                          context,
+                          provider.page,
+                          forceReload: true,
+                        ),
+                      ),
+                      Expanded(child: _ordersList(context, provider, orders)),
+                    ],
+                  )
+                : _ordersList(context, provider, orders),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ordersList(
+    BuildContext context,
+    DistributorOrdersProvider provider,
+    List<DistributorOrder> orders,
+  ) {
+    return ListView.separated(
+      key: const Key('distributor-orders-list'),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      itemCount: (orders.isEmpty ? 1 : orders.length) + 1,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        if (orders.isEmpty && index == 0) {
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              provider.searchQuery.trim().isNotEmpty
+                  ? 'No orders match your search.'
+                  : 'No active orders on this page.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _muted, fontSize: 13),
+            ),
+          );
+        }
+        if (index == (orders.isEmpty ? 1 : orders.length)) {
+          return _PaginationControls(
+            page: provider.page,
+            totalPages: provider.totalPages,
+            total: provider.total,
+            onPrevious: provider.canGoToPreviousPage
+                ? () => _loadPage(context, provider.page - 1)
+                : null,
+            onNext: provider.canGoToNextPage
+                ? () => _loadPage(context, provider.page + 1)
+                : null,
+          );
+        }
+        return _OrderCard(
+          key: ValueKey(orders[index].logId),
+          order: orders[index],
+        );
+      },
+    );
+  }
+}
+
+class _PaginationControls extends StatelessWidget {
+  const _PaginationControls({
+    required this.page,
+    required this.totalPages,
+    required this.total,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final int page;
+  final int totalPages;
+  final int total;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    if (totalPages <= 1) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            key: const Key('distributor-orders-previous-page'),
+            tooltip: 'Previous page',
+            onPressed: onPrevious,
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Text(
+            'Page $page of $totalPages · $total orders',
+            style: const TextStyle(color: Color(0xFF78899A), fontSize: 12),
+          ),
+          IconButton(
+            key: const Key('distributor-orders-next-page'),
+            tooltip: 'Next page',
+            onPressed: onNext,
+            icon: const Icon(Icons.chevron_right),
           ),
         ],
       ),
@@ -94,8 +231,39 @@ class DistributorOrdersView extends StatelessWidget {
   }
 }
 
+class _OrdersMessage extends StatelessWidget {
+  const _OrdersMessage({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF78899A), fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          TextButton(onPressed: onAction, child: Text(actionLabel)),
+        ],
+      ),
+    );
+  }
+}
+
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order});
+  const _OrderCard({super.key, required this.order});
 
   final DistributorOrder order;
 
@@ -105,13 +273,14 @@ class _OrderCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        key: Key('distributor-order-${order.id.toLowerCase()}'),
+        key: Key('distributor-order-${order.orderNumber.toLowerCase()}'),
         onTap: () => showDistributorOrderAssignmentSheet(
           context,
-          orderId: order.id,
+          orderId: order.orderNumber,
           customerName: order.customerName,
           orderSummary: order.summary,
           status: order.status,
+          order: order,
         ),
         borderRadius: BorderRadius.circular(20),
         child: Container(
@@ -140,7 +309,7 @@ class _OrderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      order.id,
+                      order.orderNumber,
                       style: const TextStyle(
                         color: Color(0xFF1F3448),
                         fontSize: 14,

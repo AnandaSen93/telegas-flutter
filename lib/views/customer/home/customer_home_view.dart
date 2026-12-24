@@ -668,7 +668,7 @@ class _PurchasedHome extends StatelessWidget {
         CustomerActionCard(
           key: const Key('home-quick-action-water'),
           icon: Icons.water_drop_outlined,
-          title: 'Water',
+          title: homeProvider.purchasedPackages.first.name,
           onTap: () => _openServices(context),
         ),
         const SizedBox(height: 10),

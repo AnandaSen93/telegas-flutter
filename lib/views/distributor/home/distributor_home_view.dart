@@ -1,25 +1,63 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
 import '../../../shared/models/job_status.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import '../notifications/distributor_notifications_provider.dart';
 import '../notifications/distributor_notifications_view.dart';
 import '../orders/distributor_order_assignment_sheet.dart';
+import '../orders/distributor_orders_api.dart';
+import '../orders/distributor_orders_provider.dart';
 import '../technicians/distributor_add_technician_sheet.dart';
+import '../technicians/distributor_technicians_section.dart';
+import 'distributor_home_api.dart';
+import 'distributor_home_provider.dart';
 
 const _ink = Color(0xFF1F3448);
 const _muted = Color(0xFF78899A);
 const _orange = AppColors.accent;
 
-class DistributorHomeView extends StatelessWidget {
+class DistributorHomeView extends StatefulWidget {
   const DistributorHomeView({super.key});
+
+  @override
+  State<DistributorHomeView> createState() => _DistributorHomeViewState();
+}
+
+class _DistributorHomeViewState extends State<DistributorHomeView> {
+  var _loadStarted = false;
+  var _isRejectingIncomingOrder = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final authSession = context.read<AuthSessionProvider>();
+      unawaited(
+        context.read<DistributorHomeProvider>().loadHomepage(
+          context.read<DistributorHomeApi>(),
+          accessToken: authSession.accessToken,
+          forceReload: true,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final unreadCount = context
         .watch<DistributorNotificationsProvider>()
         .unreadCount;
+    final authSession = context.watch<AuthSessionProvider>();
+    final homepageProvider = context.watch<DistributorHomeProvider>();
+    final homepage = homepageProvider.homepage;
+    final userName = authSession.user?.name;
 
     return SafeArea(
       child: Column(
@@ -27,6 +65,7 @@ class DistributorHomeView extends StatelessWidget {
           _StickyHeader(
             date: _dateLabel(DateTime.now()),
             unreadCount: unreadCount,
+            userName: userName,
             onNotifications: () => _openNotifications(context),
           ),
           const Padding(
@@ -40,60 +79,65 @@ class DistributorHomeView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _MetricsGrid(),
-                  const SizedBox(height: 28),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Incoming order',
-                          style: TextStyle(
-                            fontFamily: AppTypography.headingFontFamily,
-                            color: _ink,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.3,
-                          ),
+                  if (homepage == null && homepageProvider.isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(
+                          key: Key('distributor-home-loading'),
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.circle, color: _orange, size: 8),
-                            SizedBox(width: 7),
-                            Text(
-                              'New',
-                              style: TextStyle(
-                                color: _ink,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
+                    )
+                  else if (homepage == null && homepageProvider.error != null)
+                    _HomepageError(
+                      message: homepageProvider.error!,
+                      onRetry: () => _reloadHomepage(context),
+                    )
+                  else if (homepage != null) ...[
+                    Text(
+                      homepage.businessName,
+                      key: const Key('distributor-business-name'),
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _IncomingOrderCard(
-                    onAccept: () => showDistributorOrderAssignmentSheet(
-                      context,
-                      orderId: 'TG-ORD-1048',
-                      customerName: 'Ama Mensah',
-                      orderSummary: '14.5 kg LPG refill',
-                      status: JobStatus.requested,
                     ),
-                  ),
-                  const SizedBox(height: 28),
+                    const SizedBox(height: 12),
+                    _MetricsGrid(homepage: homepage),
+                    const SizedBox(height: 28),
+                    _IncomingOrderSection(
+                      order: homepage.latestUnassignedOrder,
+                      onAccept: homepage.latestUnassignedOrder == null
+                          ? null
+                          : () => showDistributorOrderAssignmentSheet(
+                              context,
+                              orderId:
+                                  homepage.latestUnassignedOrder!.orderNumber,
+                              apiOrderId: homepage.latestUnassignedOrder!.id,
+                              customerName:
+                                  homepage.latestUnassignedOrder!.customerName,
+                              orderSummary:
+                                  homepage.latestUnassignedOrder!.summary,
+                              status: _jobStatusFromDelivery(
+                                homepage.latestUnassignedOrder!.deliveryStatus,
+                              ),
+                              deliveryDate:
+                                  homepage.latestUnassignedOrder!.deliveryDate,
+                              deliveryTimeSlot: homepage
+                                  .latestUnassignedOrder!
+                                  .deliveryTimeSlot,
+                            ),
+                      onReject:
+                          homepage.latestUnassignedOrder == null ||
+                              _isRejectingIncomingOrder
+                          ? null
+                          : () => _rejectIncomingOrder(
+                              homepage.latestUnassignedOrder!.id,
+                            ),
+                    ),
+                    const SizedBox(height: 28),
+                  ],
                   /*
                     // 4th Dec 2026 hide after team discussion
                     const Text(
@@ -135,6 +179,10 @@ class DistributorHomeView extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 26),
+                  const DistributorTechniciansSection(
+                    key: Key('distributor-technicians-section'),
+                  ),
                 ],
               ),
             ),
@@ -142,6 +190,66 @@ class DistributorHomeView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static void _reloadHomepage(BuildContext context) {
+    unawaited(
+      context.read<DistributorHomeProvider>().loadHomepage(
+        context.read<DistributorHomeApi>(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        forceReload: true,
+      ),
+    );
+  }
+
+  Future<void> _rejectIncomingOrder(int orderId) async {
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your login session has expired. Please sign in again.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isRejectingIncomingOrder = true);
+    try {
+      await context.read<DistributorOrdersApi>().rejectOrder(
+        accessToken: accessToken,
+        orderId: orderId,
+      );
+      if (!mounted) return;
+
+      final ordersProvider = context.read<DistributorOrdersProvider>();
+      final ordersApi = context.read<DistributorOrdersApi>();
+      final homepageProvider = context.read<DistributorHomeProvider>();
+      final homepageApi = context.read<DistributorHomeApi>();
+      unawaited(
+        ordersProvider.loadPage(
+          ordersApi,
+          accessToken: accessToken,
+          page: ordersProvider.page,
+          forceReload: true,
+        ),
+      );
+      unawaited(
+        homepageProvider.loadHomepage(
+          homepageApi,
+          accessToken: accessToken,
+          forceReload: true,
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _isRejectingIncomingOrder = false);
+    }
   }
 
   static void _openNotifications(BuildContext context) {
@@ -155,6 +263,14 @@ class DistributorHomeView extends StatelessWidget {
       ),
     );
   }
+
+  JobStatus _jobStatusFromDelivery(String status) =>
+      switch (status.toUpperCase()) {
+        'ACCEPTED' => JobStatus.accepted,
+        'ON_THE_WAY' || 'IN_TRANSIT' => JobStatus.onTheWay,
+        'COMPLETED' || 'DELIVERED' => JobStatus.completed,
+        _ => JobStatus.requested,
+      };
 
   static String _dateLabel(DateTime date) {
     const weekdays = [
@@ -194,19 +310,61 @@ class DistributorHomeView extends StatelessWidget {
   }
 }
 
+class _HomepageError extends StatelessWidget {
+  const _HomepageError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    );
+  }
+}
+
+String _initials(String? name) {
+  if (name == null || name.isEmpty) return 'D';
+  final parts = name
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .toList();
+  if (parts.length == 1) {
+    return parts.first.substring(0, 1).toUpperCase();
+  }
+  return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
+      .toUpperCase();
+}
+
 class _StickyHeader extends StatelessWidget {
   const _StickyHeader({
     required this.date,
     required this.unreadCount,
+    required this.userName,
     required this.onNotifications,
   });
 
   final String date;
   final int unreadCount;
+  final String? userName;
   final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) {
+    final displayName = userName?.trim();
+    final name = displayName == null || displayName.isEmpty
+        ? null
+        : displayName;
+    final initials = _initials(name);
+
     return Padding(
       key: const Key('distributor-home-sticky-header'),
       padding: const EdgeInsets.fromLTRB(18, 12, 14, 11),
@@ -221,9 +379,9 @@ class _StickyHeader extends StatelessWidget {
               border: Border.all(color: Colors.white, width: 3),
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'JM',
-              style: TextStyle(
+            child: Text(
+              initials,
+              style: const TextStyle(
                 color: AppColors.accent,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -243,11 +401,11 @@ class _StickyHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                const Text(
-                  'Good Morning, Jenny',
+                Text(
+                  name == null ? 'Welcome' : 'Good Morning, $name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: _ink,
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
@@ -303,37 +461,39 @@ class _StickyHeader extends StatelessWidget {
 }
 
 class _MetricsGrid extends StatelessWidget {
-  const _MetricsGrid();
+  const _MetricsGrid({required this.homepage});
 
-  static const _metrics = [
-    _MetricSpec(
-      keyName: 'distributor-orders-today',
-      label: 'Today’s orders',
-      value: '48',
-      icon: Icons.shopping_bag_outlined,
-    ),
-    _MetricSpec(
-      keyName: 'distributor-orders-pending',
-      label: 'Pending',
-      value: '12',
-      icon: Icons.access_time,
-    ),
-    _MetricSpec(
-      keyName: 'distributor-orders-in-transit',
-      label: 'In transit',
-      value: '16',
-      icon: Icons.route_outlined,
-    ),
-    _MetricSpec(
-      keyName: 'distributor-orders-completed',
-      label: 'Completed',
-      value: '18',
-      icon: Icons.check_circle_outline,
-    ),
-  ];
+  final DistributorHomeData homepage;
 
   @override
   Widget build(BuildContext context) {
+    final metrics = [
+      _MetricSpec(
+        keyName: 'distributor-orders-today',
+        label: 'Today’s orders',
+        value: homepage.todayOrderCount.toString(),
+        icon: Icons.shopping_bag_outlined,
+      ),
+      _MetricSpec(
+        keyName: 'distributor-orders-pending',
+        label: 'Pending',
+        value: homepage.pendingOrderCount.toString(),
+        icon: Icons.access_time,
+      ),
+      _MetricSpec(
+        keyName: 'distributor-orders-in-transit',
+        label: 'In transit',
+        value: homepage.inTransitOrderCount.toString(),
+        icon: Icons.route_outlined,
+      ),
+      _MetricSpec(
+        keyName: 'distributor-orders-completed',
+        label: 'Completed',
+        value: homepage.completedOrderCount.toString(),
+        icon: Icons.check_circle_outline,
+      ),
+    ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = 8.0;
@@ -345,7 +505,7 @@ class _MetricsGrid extends StatelessWidget {
           spacing: spacing,
           runSpacing: spacing,
           children: [
-            for (final metric in _metrics)
+            for (final metric in metrics)
               SizedBox(
                 width: cardWidth,
                 child: _MetricCard(
@@ -359,6 +519,90 @@ class _MetricsGrid extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _IncomingOrderSection extends StatelessWidget {
+  const _IncomingOrderSection({
+    required this.order,
+    required this.onAccept,
+    required this.onReject,
+  });
+
+  final DistributorHomeOrder? order;
+  final VoidCallback? onAccept;
+  final VoidCallback? onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Incoming order',
+                style: TextStyle(
+                  fontFamily: AppTypography.headingFontFamily,
+                  color: _ink,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+            if (order != null)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, color: _orange, size: 8),
+                    SizedBox(width: 7),
+                    Text(
+                      'New',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (order == null)
+          Container(
+            key: const Key('distributor-no-unassigned-order'),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Text(
+              'No unassigned orders right now.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _muted),
+            ),
+          )
+        else
+          _IncomingOrderCard(
+            order: order!,
+            onAccept: onAccept!,
+            onReject: onReject,
+          ),
+      ],
     );
   }
 }
@@ -436,9 +680,15 @@ class _MetricCard extends StatelessWidget {
 }
 
 class _IncomingOrderCard extends StatelessWidget {
-  const _IncomingOrderCard({required this.onAccept});
+  const _IncomingOrderCard({
+    required this.order,
+    required this.onAccept,
+    required this.onReject,
+  });
 
+  final DistributorHomeOrder order;
   final VoidCallback onAccept;
+  final VoidCallback? onReject;
 
   @override
   Widget build(BuildContext context) {
@@ -455,19 +705,19 @@ class _IncomingOrderCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _orderHeading(compact),
+              _orderHeading(compact, order),
               SizedBox(height: compact ? 14 : 18),
               _OrderDetail(
                 key: const Key('distributor-order-address'),
                 icon: Icons.map_outlined,
-                text: 'Cantonments Gardens · 4.2 km away',
+                text: '${order.addressLine1}, ${order.city}',
                 compact: compact,
               ),
               SizedBox(height: compact ? 10 : 13),
               _OrderDetail(
                 key: const Key('distributor-order-delivery-time'),
                 icon: Icons.access_time,
-                text: '04 Dec, 2026, 2:30 PM – 3:15 PM',
+                text: '${order.deliveryDate} · ${order.deliveryTimeSlot}',
                 compact: compact,
               ),
               SizedBox(height: compact ? 14 : 17),
@@ -476,7 +726,7 @@ class _IncomingOrderCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       key: const Key('distributor-order-reject'),
-                      onPressed: () => _showActionMessage(context),
+                      onPressed: onReject,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _orange,
                         side: const BorderSide(color: _orange, width: 1.2),
@@ -527,7 +777,7 @@ class _IncomingOrderCard extends StatelessWidget {
     );
   }
 
-  Widget _orderHeading(bool compact) {
+  Widget _orderHeading(bool compact, DistributorHomeOrder order) {
     final avatar = Container(
       width: compact ? 44 : 48,
       height: compact ? 44 : 48,
@@ -546,7 +796,7 @@ class _IncomingOrderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '14.5 kg LPG Refill',
+            order.summary,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -557,7 +807,7 @@ class _IncomingOrderCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'TG-ORD-1048 · Ama Mensah',
+            '${order.orderNumber} · ${order.customerName}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: _muted, fontSize: compact ? 10 : 11),
@@ -595,16 +845,24 @@ class _IncomingOrderCard extends StatelessWidget {
         avatar,
         SizedBox(width: compact ? 9 : 10),
         details,
+        const SizedBox(width: 6),
+        Text(
+          _formatOrderTotal(order),
+          style: TextStyle(
+            color: _ink,
+            fontSize: compact ? 10 : 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
 
-  static void _showActionMessage(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Order actions are not connected yet.')),
-      );
+  static String _formatOrderTotal(DistributorHomeOrder order) {
+    final amount = order.totalAmount % 1 == 0
+        ? order.totalAmount.toStringAsFixed(0)
+        : order.totalAmount.toStringAsFixed(2);
+    return '${order.currency == 'GHS' ? 'GH¢' : order.currency} $amount';
   }
 }
 

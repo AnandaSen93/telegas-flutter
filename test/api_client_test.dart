@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -290,9 +291,7 @@ void main() {
     });
 
     test('debug logs API details while redacting credentials', () async {
-      final previousDebugPrint = debugPrint;
       final logs = <String>[];
-      debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
       final client = MockClient((request) async {
         expect(request.headers['authorization'], 'Bearer abcd1234wxyz');
         return http.Response(
@@ -302,24 +301,29 @@ void main() {
       });
 
       try {
-        await ApiClient(
-          client: client,
-          baseUri: Uri.parse('https://api.example.com'),
-        ).get(
-          '/api/v1/debug',
-          queryParameters: {'api_token': 'sensitive-query-token'},
-          accessToken: 'abcd1234wxyz',
+        await runZoned(
+          () =>
+              ApiClient(
+                client: client,
+                baseUri: Uri.parse('https://api.example.com'),
+              ).get(
+                '/api/v1/debug',
+                queryParameters: {'api_token': 'sensitive-query-token'},
+                accessToken: 'abcd1234wxyz',
+              ),
+          zoneSpecification: ZoneSpecification(
+            print: (_, _, _, line) => logs.add(line),
+          ),
         );
       } finally {
-        debugPrint = previousDebugPrint;
         client.close();
       }
 
       final output = logs.join('\n');
       expect(output, contains('GET https://api.example.com/api/v1/debug'));
       expect(output, contains('Bearer abcd...wxyz'));
-      expect(output, contains('Request parameters:'));
-      expect(output, contains('Response parameters:'));
+      expect(output, contains('"Request parameters":'));
+      expect(output, contains('"Response parameters":'));
       expect(output, contains('Example'));
       expect(output, contains('[REDACTED]'));
       expect(output, isNot(contains('sensitive-query-token')));
@@ -721,10 +725,10 @@ void main() {
       },
     );
 
-    test('403 responses invoke the forbidden-session callback', () async {
+    test('401 responses invoke the forbidden-session callback', () async {
       var forbiddenCallbackCalled = false;
       final client = MockClient(
-        (_) async => http.Response('{"detail":"Forbidden"}', 403),
+        (_) async => http.Response('{"detail":"Unauthorized"}', 401),
       );
       final apiClient = ApiClient(
         client: client,
@@ -739,7 +743,7 @@ void main() {
           isA<ApiException>().having(
             (error) => error.statusCode,
             'statusCode',
-            403,
+            401,
           ),
         ),
       );

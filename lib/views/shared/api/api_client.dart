@@ -601,7 +601,7 @@ class ApiClient {
     _logResponse(method, uri, response.statusCode, responseBody);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      if (response.statusCode == 403) {
+      if (response.statusCode == 401) {
         await _handleForbidden();
       }
 
@@ -788,7 +788,12 @@ $formattedJson
       return 'none';
     }
 
-    return 'Bearer $trimmedToken';
+    if (trimmedToken.length <= 8) {
+      return 'Bearer [REDACTED]';
+    }
+
+    return 'Bearer ${trimmedToken.substring(0, 4)}...'
+        '${trimmedToken.substring(trimmedToken.length - 4)}';
   }
 
   // ------------------------------------------------------------

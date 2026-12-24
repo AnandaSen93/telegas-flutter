@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
+import '../../shared/api/api_exception.dart';
 import '../../shared/auth/auth_session_provider.dart';
-import '../home/customer_home_api.dart';
-import '../home/customer_home_provider.dart';
-import '../home/customer_home_view.dart';
-import '../menu/menu_provider.dart';
 import '../profile/customer_address_fields.dart';
 import '../profile/customer_profile_provider.dart';
+import 'customer_services_api.dart';
 import 'customer_services_provider.dart';
 import 'order_confirmed_view.dart';
 
@@ -23,6 +21,14 @@ class CustomerServicesView extends StatefulWidget {
 
 class _CustomerServicesViewState extends State<CustomerServicesView> {
   var _loadStarted = false;
+  var _isSubmittingOrder = false;
+  final _deliveryNoteController = TextEditingController();
+
+  @override
+  void dispose() {
+    _deliveryNoteController.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -30,25 +36,53 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
     if (_loadStarted) return;
     _loadStarted = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(
-        context.read<CustomerHomeProvider>().loadHomepage(
-          context.read<CustomerHomeApi>(),
-          accessToken: context.read<AuthSessionProvider>().accessToken,
-          forceReload: true,
-        ),
-      );
+      if (!context.mounted) return;
+      unawaited(_loadInitialServiceData());
     });
+  }
+
+  Future<void> _loadInitialServiceData() async {
+    final provider = context.read<CustomerServicesProvider>();
+    final api = context.read<CustomerServicesApi>();
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    await provider.loadActivePackages(
+      api,
+      accessToken: accessToken,
+      forceReload: true,
+    );
+    if (!mounted || provider.activePackages.isEmpty) return;
+
+    final today = DateTime.now();
+    await provider.selectDeliveryDate(
+      api,
+      DateTime(today.year, today.month, today.day + 1),
+      accessToken: accessToken,
+    );
+  }
+
+  void _loadDeliveryTimeslots(
+    CustomerServicesProvider provider,
+    DateTime date,
+  ) {
+    unawaited(
+      provider.selectDeliveryDate(
+        context.read<CustomerServicesApi>(),
+        date,
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final homeProvider = context.watch<CustomerHomeProvider>();
+    final provider = context.watch<CustomerServicesProvider>();
 
-    if (!homeProvider.hasLoadedHomepage && homeProvider.homepageError == null) {
+    if (!provider.hasLoadedActivePackages &&
+        provider.activePackagesError == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (!homeProvider.hasLoadedHomepage && homeProvider.homepageError != null) {
+    if (!provider.hasLoadedActivePackages &&
+        provider.activePackagesError != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -56,21 +90,13 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                homeProvider.homepageError!,
+                provider.activePackagesError!,
                 textAlign: TextAlign.center,
                 style: AppTypography.description,
               ),
               const SizedBox(height: 14),
               FilledButton(
-                onPressed: () => unawaited(
-                  homeProvider.loadHomepage(
-                    context.read<CustomerHomeApi>(),
-                    accessToken: context
-                        .read<AuthSessionProvider>()
-                        .accessToken,
-                    forceReload: true,
-                  ),
-                ),
+                onPressed: () => unawaited(_loadInitialServiceData()),
                 child: const Text('Try again'),
               ),
             ],
@@ -79,7 +105,8 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       );
     }
 
-    if (!homeProvider.hasPurchasedProducts) {
+    final selectedPackage = provider.selectedSubscription;
+    if (selectedPackage == null) {
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
         child: Center(
@@ -90,13 +117,16 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CustomerPackageBrowseView(
-                  selectedFilter: homeProvider.selectedPackageFilter,
-                  onFilterChanged: homeProvider.setPackageFilter,
-                  showNoActiveServicesMessage: true,
-                  packages: homeProvider.availablePackages,
-                  onPackagePurchased: () =>
-                      context.read<MenuProvider>().selectTab(0),
+                const Text('Customer Service', style: AppTypography.pageTitle),
+                const SizedBox(height: 5),
+                const Text(
+                  'Request a refill or delivery for your connected products.',
+                  style: AppTypography.description,
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'No active packages are available for refill.',
+                  style: AppTypography.description,
                 ),
               ],
             ),
@@ -105,10 +135,7 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       );
     }
 
-    final provider = context.watch<CustomerServicesProvider>();
     final profileProvider = context.watch<CustomerProfileProvider>();
-    final selectedPackage =
-        homeProvider.selectedPackage ?? homeProvider.purchasedPackages.first;
     final utility = _utilityForPackage(selectedPackage);
 
     return SingleChildScrollView(
@@ -129,9 +156,9 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
               ),
               const SizedBox(height: 20),
               _PurchasedProductSelector(
-                packages: homeProvider.purchasedPackages,
+                packages: provider.activePackages,
                 selectedPackage: selectedPackage,
-                onSelected: homeProvider.selectPackage,
+                onSelected: provider.selectSubscription,
               ),
               const SizedBox(height: 18),
               if (utility == null)
@@ -143,27 +170,39 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
                 _RefillCard(
                   utility: utility,
                   package: selectedPackage,
+                  selectedVariant: provider.selectedVariant,
                   quantity: provider.quantity,
                   onIncrement: provider.incrementQuantity,
                   onDecrement: provider.decrementQuantity,
+                  onVariantSelected: provider.selectVariant,
                 ),
                 const SizedBox(height: 18),
                 _DeliveryDetails(
                   address: _deliveryAddressSummary(profileProvider),
                   selectedDate: provider.selectedDeliveryDate,
                   selectedTimeSlot: provider.selectedTimeSlot,
-                  onDateSelected: provider.selectDeliveryDate,
+                  deliveryTimeslots: provider.deliveryTimeslots,
+                  isLoadingTimeslots: provider.isLoadingDeliveryTimeslots,
+                  timeslotsError: provider.deliveryTimeslotsError,
+                  onDateSelected: (date) =>
+                      _loadDeliveryTimeslots(provider, date),
                   onTimeSlotSelected: provider.selectTimeSlot,
+                  onRetryTimeslots: () {
+                    final date = provider.selectedDeliveryDate;
+                    if (date != null) _loadDeliveryTimeslots(provider, date);
+                  },
                   onChooseDate: () => _selectDeliveryDate(context, provider),
                   onChangeAddress: () =>
                       _changeAddress(context, profileProvider),
                 ),
                 const SizedBox(height: 16),
-                const _DeliveryNote(),
+                _DeliveryNote(controller: _deliveryNoteController),
                 const SizedBox(height: 20),
                 FilledButton(
                   key: const Key('service-review-order'),
-                  onPressed: () => _reviewOrder(context, provider),
+                  onPressed: _isSubmittingOrder
+                      ? null
+                      : () => _reviewOrder(context, provider),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.accent,
                     foregroundColor: AppColors.white,
@@ -172,10 +211,22 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
                       borderRadius: BorderRadius.zero,
                     ),
                   ),
-                  child: const Text(
-                    'Review Order',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
+                  child: _isSubmittingOrder
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Review Order',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ],
             ],
@@ -224,7 +275,7 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       return;
     }
 
-    provider.selectDeliveryDate(selectedDate);
+    _loadDeliveryTimeslots(provider, selectedDate);
   }
 
   Future<void> _changeAddress(
@@ -238,25 +289,59 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       builder: (context) => _DeliveryAddressSheet(
         initialCity: profileProvider.city ?? 'Accra',
         initialRegion: profileProvider.region ?? 'Greater Accra',
-        initialAddress: profileProvider.address.isEmpty
+        initialAddressLine1: profileProvider.address.isEmpty
             ? 'Estate B14, Cantonments Gardens'
             : profileProvider.address,
+        initialAddressLine2: profileProvider.addressLine2,
+        initialCountry: profileProvider.country.isEmpty
+            ? 'Ghana'
+            : profileProvider.country,
+        initialLandmark: profileProvider.landmark,
+        initialPostalCode: profileProvider.postalCode,
       ),
     );
     if (!context.mounted || address == null) {
       return;
     }
 
+    try {
+      await context.read<CustomerServicesApi>().updateDeliveryAddress(
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        addressLine1: address.addressLine1,
+        addressLine2: address.addressLine2,
+        city: address.city,
+        country: address.country,
+        landmark: address.landmark,
+        postalCode: address.postalCode,
+        stateRegion: address.stateRegion,
+      );
+    } on Exception catch (error) {
+      if (!context.mounted) return;
+      final message = error is ApiException ? error.message : error.toString();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    if (!context.mounted) return;
+
     profileProvider
+      ..setAddress(address.addressLine1)
+      ..setAddressLine2(address.addressLine2)
       ..setCity(address.city)
-      ..setRegion(address.region)
-      ..setAddress(address.address);
+      ..setRegion(address.stateRegion)
+      ..setCountry(address.country)
+      ..setPostalCode(address.postalCode)
+      ..setLandmark(address.landmark);
   }
 
   static String _deliveryAddressSummary(CustomerProfileProvider provider) {
     final parts = <String>[];
     if (provider.address.trim().isNotEmpty) {
       parts.add(provider.address.trim());
+    }
+    if (provider.addressLine2.trim().isNotEmpty) {
+      parts.add(provider.addressLine2.trim());
     }
     final city = provider.city?.trim();
     if (city != null && city.isNotEmpty) {
@@ -272,16 +357,24 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
         : parts.join(', ');
   }
 
-  void _reviewOrder(BuildContext context, CustomerServicesProvider provider) {
+  Future<void> _reviewOrder(
+    BuildContext context,
+    CustomerServicesProvider provider,
+  ) async {
+    if (_isSubmittingOrder) return;
     final validationMessage = switch ((
       provider.selectedDeliveryDate,
       provider.selectedTimeSlot,
       provider.quantity,
+      provider.selectedVariant,
+      provider.selectedSubscription,
     )) {
-      (_, _, final quantity) when quantity < 1 =>
+      (_, _, final quantity, _, _) when quantity < 1 =>
         'Choose a quantity before continuing.',
-      (null, _, _) => 'Select a delivery date before continuing.',
-      (_, null, _) => 'Select a delivery time slot before continuing.',
+      (null, _, _, _, _) => 'Select a delivery date before continuing.',
+      (_, null, _, _, _) => 'Select a delivery time slot before continuing.',
+      (_, _, _, null, _) => 'Choose a product variant before continuing.',
+      (_, _, _, _, null) => 'Choose an active package before continuing.',
       _ => null,
     };
 
@@ -292,14 +385,43 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       return;
     }
 
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const OrderConfirmedView()));
+    final subscription = provider.selectedSubscription!;
+    final variant = provider.selectedVariant!;
+    setState(() {
+      _isSubmittingOrder = true;
+    });
+    try {
+      await context.read<CustomerServicesApi>().createRefillOrder(
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        customerNotes: _deliveryNoteController.text.trim(),
+        deliveryDate: provider.selectedDeliveryDate!,
+        deliverySlotId: provider.selectedTimeSlot!,
+        productId: subscription.product.id,
+        quantity: provider.quantity,
+        variationId: variant.id,
+      );
+      if (!context.mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const OrderConfirmedView()),
+      );
+    } on Exception catch (error) {
+      if (!context.mounted) return;
+      final message = error is ApiException ? error.message : error.toString();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmittingOrder = false;
+        });
+      }
+    }
   }
 }
 
-UtilityType? _utilityForPackage(CustomerHomePackage package) {
-  return switch (package.serviceType.toUpperCase()) {
+UtilityType? _utilityForPackage(CustomerRefillSubscription package) {
+  return switch (package.package.serviceType.toUpperCase()) {
     'GAS' => UtilityType.gas,
     'WATER' => UtilityType.water,
     'GAS_WATER' => UtilityType.waterAndGas,
@@ -314,53 +436,34 @@ class _PurchasedProductSelector extends StatelessWidget {
     required this.onSelected,
   });
 
-  final List<CustomerHomePackage> packages;
-  final CustomerHomePackage selectedPackage;
-  final ValueChanged<String> onSelected;
+  final List<CustomerRefillSubscription> packages;
+  final CustomerRefillSubscription selectedPackage;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    CustomerHomePackage? packageFor(UtilityType utility) {
-      CustomerHomePackage? firstMatch;
-      for (final package in packages) {
-        if (_utilityForPackage(package) != utility) continue;
-        firstMatch ??= package;
-        if (package.selectionKey == selectedPackage.selectionKey) {
-          return package;
-        }
-      }
-      return firstMatch;
-    }
-
-    return Row(
-      children: [
-        for (var index = 0; index < UtilityType.values.length; index++)
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                right: index == UtilityType.values.length - 1 ? 0 : 8,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columnCount = packages.length < 3 ? packages.length : 3;
+        final itemWidth =
+            (constraints.maxWidth - 8 * (columnCount - 1)) / columnCount;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final package in packages)
+              SizedBox(
+                width: itemWidth,
+                child: _PurchasedProductChoice(
+                  package: package,
+                  selected:
+                      package.subscriptionId == selectedPackage.subscriptionId,
+                  onTap: () => onSelected(package.subscriptionId),
+                ),
               ),
-              child: _packageChoice(
-                packageFor(UtilityType.values[index]),
-                selectedPackage,
-                onSelected,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _packageChoice(
-    CustomerHomePackage? package,
-    CustomerHomePackage selectedPackage,
-    ValueChanged<String> onSelected,
-  ) {
-    if (package == null) return const SizedBox.shrink();
-    return _PurchasedProductChoice(
-      package: package,
-      selected: package.selectionKey == selectedPackage.selectionKey,
-      onTap: () => onSelected(package.selectionKey),
+          ],
+        );
+      },
     );
   }
 }
@@ -372,7 +475,7 @@ class _PurchasedProductChoice extends StatelessWidget {
     required this.onTap,
   });
 
-  final CustomerHomePackage package;
+  final CustomerRefillSubscription package;
   final bool selected;
   final VoidCallback onTap;
 
@@ -395,9 +498,7 @@ class _PurchasedProductChoice extends StatelessWidget {
     return Material(
       color: selected ? color : AppColors.navy.withValues(alpha: 0.45),
       child: InkWell(
-        key: Key(
-          'service-utility-${utility?.name ?? package.packageId.toString()}',
-        ),
+        key: Key('service-utility-${package.subscriptionId}'),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
@@ -414,7 +515,7 @@ class _PurchasedProductChoice extends StatelessWidget {
               Icon(icon, color: AppColors.white, size: 22),
               const SizedBox(height: 5),
               Text(
-                package.serviceName,
+                package.package.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -436,32 +537,27 @@ class _RefillCard extends StatelessWidget {
   const _RefillCard({
     required this.utility,
     required this.package,
+    required this.selectedVariant,
     required this.quantity,
     required this.onIncrement,
     required this.onDecrement,
+    required this.onVariantSelected,
   });
 
   final UtilityType utility;
-  final CustomerHomePackage package;
+  final CustomerRefillSubscription package;
+  final CustomerProductVariant? selectedVariant;
   final int quantity;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
+  final ValueChanged<int> onVariantSelected;
 
   @override
   Widget build(BuildContext context) {
-    final device = package.device;
-    final details = (
-      title: package.serviceName,
-      subtitle: device == null
-          ? package.description
-          : '${device.name} · ID: ${device.id}',
-      unitPrice: switch (utility) {
-        UtilityType.gas => 460,
-        UtilityType.water => 349,
-        UtilityType.waterAndGas => 749,
-      },
-    );
-    final total = details.unitPrice * quantity;
+    final product = package.product;
+    final unitPrice =
+        product.unitPrice + (selectedVariant?.effectivePrice ?? 0);
+    final total = unitPrice * quantity;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -499,10 +595,10 @@ class _RefillCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(details.title, style: AppTypography.cardTitle),
+                    Text(package.package.name, style: AppTypography.cardTitle),
                     const SizedBox(height: 3),
                     Text(
-                      details.subtitle,
+                      package.package.description,
                       style: AppTypography.cardDescription,
                     ),
                   ],
@@ -510,6 +606,36 @@ class _RefillCard extends StatelessWidget {
               ),
             ],
           ),
+          if (product.variations.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              key: const Key('service-variant-section'),
+              color: AppColors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<int>(
+                  key: const Key('service-variant-dropdown'),
+                  value: selectedVariant?.id,
+                  isExpanded: true,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.navy,
+                  ),
+                  items: [
+                    for (final variant in product.variations)
+                      DropdownMenuItem(
+                        value: variant.id,
+                        child: Text(
+                          '${variant.label} - ${_formatPrice(product.currency, variant.effectivePrice)}',
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onVariantSelected(value);
+                  },
+                ),
+              ),
+            ),
+          ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Divider(height: 1, color: AppColors.textMuted),
@@ -566,7 +692,7 @@ class _RefillCard extends StatelessWidget {
                 ),
               ),
               Text(
-                'GH¢ $total',
+                _formatPrice(product.currency, total),
                 style: const TextStyle(
                   color: AppColors.white,
                   fontSize: 19,
@@ -579,6 +705,14 @@ class _RefillCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatPrice(String currency, num amount) {
+  final symbol = currency == 'GHS' ? 'GH¢' : currency;
+  final formattedAmount = amount == amount.roundToDouble()
+      ? amount.toStringAsFixed(0)
+      : amount.toStringAsFixed(2);
+  return '$symbol $formattedAmount';
 }
 
 class _QuantityButton extends StatelessWidget {
@@ -612,8 +746,12 @@ class _DeliveryDetails extends StatelessWidget {
     required this.address,
     required this.selectedDate,
     required this.selectedTimeSlot,
+    required this.deliveryTimeslots,
+    required this.isLoadingTimeslots,
+    required this.timeslotsError,
     required this.onDateSelected,
     required this.onTimeSlotSelected,
+    required this.onRetryTimeslots,
     required this.onChooseDate,
     required this.onChangeAddress,
   });
@@ -621,8 +759,12 @@ class _DeliveryDetails extends StatelessWidget {
   final String address;
   final DateTime? selectedDate;
   final int? selectedTimeSlot;
+  final List<CustomerDeliveryTimeslot> deliveryTimeslots;
+  final bool isLoadingTimeslots;
+  final String? timeslotsError;
   final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<int> onTimeSlotSelected;
+  final VoidCallback onRetryTimeslots;
   final VoidCallback onChooseDate;
   final VoidCallback onChangeAddress;
 
@@ -633,6 +775,13 @@ class _DeliveryDetails extends StatelessWidget {
       DateTime(today.year, today.month, today.day + 1),
       DateTime(today.year, today.month, today.day + 2),
     ];
+    CustomerDeliveryTimeslot? selectedTimeslot;
+    for (final timeslot in deliveryTimeslots) {
+      if (timeslot.id == selectedTimeSlot) {
+        selectedTimeslot = timeslot;
+        break;
+      }
+    }
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -711,70 +860,93 @@ class _DeliveryDetails extends StatelessWidget {
           const SizedBox(height: 16),
           const Text('Time slot', style: AppTypography.cardDescription),
           const SizedBox(height: 8),
-          Row(
-            children: List.generate(
-              CustomerServicesProvider.deliveryTimeSlots.length,
-              (index) {
-                final selected = selectedTimeSlot == index;
-                final enabled = selectedDate != null;
-
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right:
-                          index ==
-                              CustomerServicesProvider
-                                      .deliveryTimeSlots
-                                      .length -
-                                  1
-                          ? 0
-                          : 7,
-                    ),
-                    child: Material(
-                      color: selected
-                          ? AppColors.blue
-                          : AppColors.navy.withValues(
-                              alpha: enabled ? 0.45 : 0.2,
-                            ),
-                      child: InkWell(
-                        key: Key('service-time-slot-$index'),
-                        onTap: enabled ? () => onTimeSlotSelected(index) : null,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 58),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.accent
-                                  : AppColors.textMuted.withValues(
-                                      alpha: enabled ? 1 : 0.4,
-                                    ),
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            CustomerServicesProvider.deliveryTimeSlots[index],
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: enabled
-                                  ? AppColors.white
-                                  : AppColors.textMuted.withValues(alpha: 0.55),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
+          if (isLoadingTimeslots)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: CircularProgressIndicator(
+                  key: Key('service-time-slots-loading'),
+                  strokeWidth: 2,
+                ),
+              ),
+            )
+          else if (timeslotsError != null)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    timeslotsError!,
+                    style: AppTypography.cardDescription,
+                  ),
+                ),
+                TextButton(
+                  key: const Key('service-time-slots-retry'),
+                  onPressed: onRetryTimeslots,
+                  child: const Text('Retry'),
+                ),
+              ],
+            )
+          else if (deliveryTimeslots.isEmpty)
+            const Text(
+              'No delivery time slots are available for this date.',
+              style: AppTypography.cardDescription,
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = deliveryTimeslots.length < 3
+                    ? deliveryTimeslots.length
+                    : 3;
+                final width =
+                    (constraints.maxWidth - 7 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    for (final timeslot in deliveryTimeslots)
+                      SizedBox(
+                        width: width,
+                        child: Material(
+                          color: selectedTimeSlot == timeslot.id
+                              ? AppColors.blue
+                              : AppColors.navy.withValues(alpha: 0.45),
+                          child: InkWell(
+                            key: Key('service-time-slot-${timeslot.id}'),
+                            onTap: selectedDate == null
+                                ? null
+                                : () => onTimeSlotSelected(timeslot.id),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 58),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: selectedTimeSlot == timeslot.id
+                                      ? AppColors.accent
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                timeslot.label,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                  ],
                 );
               },
             ),
-          ),
-          if (selectedDate != null && selectedTimeSlot != null) ...[
+          if (selectedDate != null && selectedTimeslot != null) ...[
             const SizedBox(height: 12),
             Container(
               key: const Key('service-selected-delivery-summary'),
@@ -783,7 +955,7 @@ class _DeliveryDetails extends StatelessWidget {
               color: AppColors.navy.withValues(alpha: 0.45),
               child: Text(
                 'Selected: ${_formatDate(selectedDate!)} · '
-                '${CustomerServicesProvider.deliveryTimeSlots[selectedTimeSlot!]}',
+                '${selectedTimeslot.label}',
                 style: AppTypography.cardDescription,
               ),
             ),
@@ -822,12 +994,20 @@ class _DeliveryAddressSheet extends StatefulWidget {
   const _DeliveryAddressSheet({
     required this.initialCity,
     required this.initialRegion,
-    required this.initialAddress,
+    required this.initialAddressLine1,
+    required this.initialAddressLine2,
+    required this.initialCountry,
+    required this.initialLandmark,
+    required this.initialPostalCode,
   });
 
   final String initialCity;
   final String initialRegion;
-  final String initialAddress;
+  final String initialAddressLine1;
+  final String initialAddressLine2;
+  final String initialCountry;
+  final String initialLandmark;
+  final String initialPostalCode;
 
   @override
   State<_DeliveryAddressSheet> createState() => _DeliveryAddressSheetState();
@@ -837,14 +1017,22 @@ class _DeliveryAddressSheetState extends State<_DeliveryAddressSheet> {
   final _formKey = GlobalKey<FormState>();
   late String? _city;
   late String? _region;
-  late String _address;
+  late String _addressLine1;
+  late String _addressLine2;
+  late String _country;
+  late String _landmark;
+  late String _postalCode;
 
   @override
   void initState() {
     super.initState();
     _city = widget.initialCity;
     _region = widget.initialRegion;
-    _address = widget.initialAddress;
+    _addressLine1 = widget.initialAddressLine1;
+    _addressLine2 = widget.initialAddressLine2;
+    _country = widget.initialCountry;
+    _landmark = widget.initialLandmark;
+    _postalCode = widget.initialPostalCode;
   }
 
   void _save() {
@@ -859,7 +1047,15 @@ class _DeliveryAddressSheetState extends State<_DeliveryAddressSheet> {
     }
 
     Navigator.of(context).pop(
-      _DeliveryAddress(city: city, region: region, address: _address.trim()),
+      _DeliveryAddress(
+        addressLine1: _addressLine1.trim(),
+        addressLine2: _addressLine2.trim(),
+        city: city.trim(),
+        country: _country.trim(),
+        landmark: _landmark.trim(),
+        postalCode: _postalCode.trim(),
+        stateRegion: region.trim(),
+      ),
     );
   }
 
@@ -904,12 +1100,18 @@ class _DeliveryAddressSheetState extends State<_DeliveryAddressSheet> {
                     keyPrefix: 'service-address',
                     city: _city,
                     region: _region,
-                    address: _address,
-                    postalCode: '00000',
-                    country: 'Ghana',
+                    address: _addressLine1,
+                    addressLine2: _addressLine2,
+                    landmark: _landmark,
+                    postalCode: _postalCode,
+                    country: _country,
                     onCityChanged: (value) => _city = value,
                     onRegionChanged: (value) => _region = value,
-                    onAddressChanged: (value) => _address = value,
+                    onAddressChanged: (value) => _addressLine1 = value,
+                    onAddressLine2Changed: (value) => _addressLine2 = value,
+                    onLandmarkChanged: (value) => _landmark = value,
+                    onPostalCodeChanged: (value) => _postalCode = value,
+                    onCountryChanged: (value) => _country = value,
                   ),
                   const SizedBox(height: 6),
                   SizedBox(
@@ -947,14 +1149,22 @@ class _DeliveryAddressSheetState extends State<_DeliveryAddressSheet> {
 
 class _DeliveryAddress {
   const _DeliveryAddress({
+    required this.addressLine1,
+    required this.addressLine2,
     required this.city,
-    required this.region,
-    required this.address,
+    required this.country,
+    required this.landmark,
+    required this.postalCode,
+    required this.stateRegion,
   });
 
+  final String addressLine1;
+  final String addressLine2;
   final String city;
-  final String region;
-  final String address;
+  final String country;
+  final String landmark;
+  final String postalCode;
+  final String stateRegion;
 }
 
 class _DeliveryDateChoice extends StatelessWidget {
@@ -1103,7 +1313,9 @@ class _CalendarDateChoice extends StatelessWidget {
 }
 
 class _DeliveryNote extends StatelessWidget {
-  const _DeliveryNote();
+  const _DeliveryNote({required this.controller});
+
+  final TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -1116,6 +1328,7 @@ class _DeliveryNote extends StatelessWidget {
       ),
       child: TextField(
         key: const Key('service-delivery-note'),
+        controller: controller,
         minLines: 2,
         maxLines: 3,
         style: const TextStyle(color: AppColors.navy),

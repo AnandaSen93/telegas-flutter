@@ -1,15 +1,43 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/models/job_status.dart';
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import '../orders/distributor_orders_api.dart';
 import '../orders/distributor_orders_provider.dart';
 
-class DistributorJobsView extends StatelessWidget {
+class DistributorJobsView extends StatefulWidget {
   const DistributorJobsView({super.key});
 
+  @override
+  State<DistributorJobsView> createState() => _DistributorJobsViewState();
+}
+
+class _DistributorJobsViewState extends State<DistributorJobsView> {
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final provider = context.read<DistributorOrdersProvider>();
+      unawaited(
+        provider.loadPage(
+          context.read<DistributorOrdersApi>(),
+          accessToken: context.read<AuthSessionProvider>().accessToken,
+          page: provider.page,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +95,42 @@ class DistributorJobsView extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: jobs.isEmpty
+            child: !provider.hasLoaded && provider.isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      key: Key('distributor-jobs-loading'),
+                    ),
+                  )
+                : !provider.hasLoaded && provider.error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            provider.error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: _muted, fontSize: 13),
+                          ),
+                          TextButton(
+                            onPressed: () => unawaited(
+                              provider.loadPage(
+                                context.read<DistributorOrdersApi>(),
+                                accessToken: context
+                                    .read<AuthSessionProvider>()
+                                    .accessToken,
+                                page: provider.page,
+                                forceReload: true,
+                              ),
+                            ),
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : jobs.isEmpty
                 ? const Center(
                     child: Padding(
                       padding: EdgeInsets.all(24),
@@ -101,7 +164,7 @@ class _CompletedJobCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      key: Key('distributor-job-${job.id.toLowerCase()}'),
+      key: Key('distributor-job-${job.orderNumber.toLowerCase()}'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -128,7 +191,7 @@ class _CompletedJobCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  job.id,
+                  job.orderNumber,
                   style: const TextStyle(
                     color: _CompletedJobCard._ink,
                     fontSize: 14,

@@ -1,13 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import 'distributor_technicians_api.dart';
+import 'distributor_technicians_provider.dart';
 
 Future<void> showDistributorAddTechnicianSheet(BuildContext context) {
+  final authSession = context.read<AuthSessionProvider>();
+  final techniciansApi = context.read<DistributorTechniciansApi>();
+  final techniciansProvider = context.read<DistributorTechniciansProvider>();
+
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const DistributorAddTechnicianSheet(),
+    builder: (_) => MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthSessionProvider>.value(value: authSession),
+        Provider<DistributorTechniciansApi>.value(value: techniciansApi),
+        ChangeNotifierProvider<DistributorTechniciansProvider>.value(
+          value: techniciansProvider,
+        ),
+      ],
+      child: const DistributorAddTechnicianSheet(),
+    ),
   );
 }
 
@@ -25,42 +42,18 @@ class _DistributorAddTechnicianSheetState
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
   static const _border = Color(0xFFE7DCD5);
-  static const _cities = ['Accra', 'Tema', 'Kumasi'];
-  static const _regions = [
-    'Greater Accra',
-    'Ashanti',
-    'Central',
-    'Eastern',
-    'Northern',
-  ];
-  static const _countries = [
-    'Ghana',
-    'Nigeria',
-    'Kenya',
-    'United Kingdom',
-    'United States',
-  ];
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _mobileController = TextEditingController();
-  final _addressLine1Controller = TextEditingController();
-  final _addressLine2Controller = TextEditingController();
-  final _pincodeController = TextEditingController();
-  String? _gender;
-  String? _city;
-  String? _region;
-  String? _country = 'Ghana';
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     _mobileController.dispose();
-    _addressLine1Controller.dispose();
-    _addressLine2Controller.dispose();
-    _pincodeController.dispose();
     super.dispose();
   }
 
@@ -70,8 +63,10 @@ class _DistributorAddTechnicianSheetState
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+        ),
         child: Material(
           key: const Key('distributor-add-technician-sheet'),
           color: _background,
@@ -80,6 +75,7 @@ class _DistributorAddTechnicianSheetState
           child: SafeArea(
             top: false,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 12),
                 Container(
@@ -92,7 +88,8 @@ class _DistributorAddTechnicianSheetState
                 ),
                 _header(context),
                 const Divider(height: 1, color: Color(0xFFF0D7CA)),
-                Expanded(
+                Flexible(
+                  fit: FlexFit.loose,
                   child: Form(
                     key: _formKey,
                     child: SingleChildScrollView(
@@ -110,6 +107,8 @@ class _DistributorAddTechnicianSheetState
                             ),
                           ),
                           const SizedBox(height: 12),
+                          // Updated as per API on 24 Dec 2026: only these
+                          // three fields are supported for technician creation.
                           _textField(
                             keyName: 'distributor-technician-name',
                             controller: _nameController,
@@ -117,48 +116,6 @@ class _DistributorAddTechnicianSheetState
                             icon: Icons.person_outline,
                             validator: _validateName,
                             textCapitalization: TextCapitalization.words,
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            key: const Key('distributor-technician-gender'),
-                            initialValue: _gender,
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Female',
-                                child: Text('Female'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Male',
-                                child: Text('Male'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Non-binary',
-                                child: Text('Non-binary'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Prefer not to say',
-                                child: Text('Prefer not to say'),
-                              ),
-                            ],
-                            onChanged: (value) =>
-                                setState(() => _gender = value),
-                            validator: (value) =>
-                                value == null ? 'Select gender' : null,
-                            decoration:
-                                _decoration(
-                                  label: 'Gender',
-                                  icon: Icons.transgender,
-                                ).copyWith(
-                                  prefixIcon: Padding(
-                                    padding: const EdgeInsets.all(15),
-                                    child: Image.asset(
-                                      'assets/images/gender_icon.png',
-                                      width: 20,
-                                      height: 20,
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                ),
                           ),
                           const SizedBox(height: 20),
                           const Text(
@@ -187,105 +144,6 @@ class _DistributorAddTechnicianSheetState
                             keyboardType: TextInputType.phone,
                             validator: _validateMobile,
                           ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Address Information',
-                            style: TextStyle(
-                              color: _ink,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _textField(
-                            keyName: 'distributor-technician-address-line-1',
-                            controller: _addressLine1Controller,
-                            label: 'Address line 1 *',
-                            icon: Icons.location_on_outlined,
-                            validator: _validateAddressLine1,
-                            textCapitalization: TextCapitalization.sentences,
-                          ),
-                          const SizedBox(height: 12),
-                          _textField(
-                            keyName: 'distributor-technician-address-line-2',
-                            controller: _addressLine2Controller,
-                            label: 'Address line 2',
-                            icon: Icons.location_on_outlined,
-                            validator: (_) => null,
-                            textCapitalization: TextCapitalization.sentences,
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            key: const Key(
-                              'distributor-technician-address-city',
-                            ),
-                            initialValue: _city,
-                            items: _cities
-                                .map(
-                                  (city) => DropdownMenuItem(
-                                    value: city,
-                                    child: Text(city),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) => setState(() => _city = value),
-                            validator: (value) =>
-                                value == null ? 'Select a city' : null,
-                            decoration: _decoration(
-                              label: 'City *',
-                              icon: Icons.location_city_outlined,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            key: const Key(
-                              'distributor-technician-address-region',
-                            ),
-                            initialValue: _region,
-                            items: _regions
-                                .map(
-                                  (region) => DropdownMenuItem(
-                                    value: region,
-                                    child: Text(region),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) =>
-                                setState(() => _region = value),
-                            decoration: _decoration(
-                              label: 'State / Region',
-                              icon: Icons.map_outlined,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _textField(
-                            keyName: 'distributor-technician-address-pincode',
-                            controller: _pincodeController,
-                            label: 'Pincode *',
-                            icon: Icons.local_post_office_outlined,
-                            validator: _validatePincode,
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            key: const Key(
-                              'distributor-technician-address-country',
-                            ),
-                            initialValue: _country,
-                            items: _countries
-                                .map(
-                                  (country) => DropdownMenuItem(
-                                    value: country,
-                                    child: Text(country),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) =>
-                                setState(() => _country = value),
-                            decoration: _decoration(
-                              label: 'Country',
-                              icon: Icons.public_outlined,
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -298,7 +156,7 @@ class _DistributorAddTechnicianSheetState
                     height: 54,
                     child: FilledButton(
                       key: const Key('distributor-technician-submit'),
-                      onPressed: _submit,
+                      onPressed: _isSubmitting ? null : _submit,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.accent,
                         foregroundColor: Colors.white,
@@ -306,13 +164,22 @@ class _DistributorAddTechnicianSheetState
                           borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                      child: const Text(
-                        'Add Technician',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Add Technician',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -332,7 +199,7 @@ class _DistributorAddTechnicianSheetState
           IconButton(
             key: const Key('distributor-add-technician-back'),
             tooltip: 'Close',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
             icon: const Icon(Icons.close, color: _ink),
           ),
           const SizedBox(width: 6),
@@ -404,18 +271,52 @@ class _DistributorAddTechnicianSheetState
     );
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() != true) {
+  Future<void> _submit() async {
+    if (_isSubmitting || _formKey.currentState?.validate() != true) return;
+
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your login session has expired. Please sign in again.',
+          ),
+        ),
+      );
       return;
     }
 
+    final api = context.read<DistributorTechniciansApi>();
+    final provider = context.read<DistributorTechniciansProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Technician added successfully.')),
+    setState(() => _isSubmitting = true);
+    try {
+      await api.addTechnician(
+        accessToken: accessToken,
+        email: _emailController.text.trim(),
+        name: _nameController.text.trim(),
+        phone: _mobileController.text.trim(),
       );
+      await provider.loadPage(
+        api,
+        accessToken: accessToken,
+        page: 1,
+        forceReload: true,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Technician added successfully.')),
+        );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   static String? _validateName(String? value) {
@@ -450,18 +351,5 @@ class _DistributorAddTechnicianSheetState
       return 'Mobile number must contain 7 to 15 digits';
     }
     return null;
-  }
-
-  static String? _validateAddressLine1(String? value) {
-    final address = value?.trim() ?? '';
-    if (address.isEmpty) {
-      return 'Enter address line 1';
-    }
-    return address.length < 5 ? 'Enter a more complete address' : null;
-  }
-
-  static String? _validatePincode(String? value) {
-    final pincode = value?.trim() ?? '';
-    return pincode.isEmpty ? 'Enter a pincode' : null;
   }
 }

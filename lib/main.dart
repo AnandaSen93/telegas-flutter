@@ -18,7 +18,11 @@ import 'views/customer/notifications/notification_provider.dart';
 import 'views/customer/orders/customer_orders_api.dart';
 import 'views/customer/others/others_provider.dart';
 import 'views/customer/profile/customer_profile_provider.dart';
+import 'views/customer/services/customer_services_api.dart';
 import 'views/customer/services/customer_services_provider.dart';
+import 'views/distributor/home/distributor_home_api.dart';
+import 'views/distributor/orders/distributor_orders_api.dart';
+import 'views/distributor/technicians/distributor_technicians_api.dart';
 import 'views/initial_pages/choose_app/choose_app_provider.dart';
 import 'views/initial_pages/choose_app/choose_app_view.dart';
 import 'views/initial_pages/login/login_provider.dart';
@@ -115,8 +119,21 @@ class _MyAppState extends State<MyApp> {
         Provider<CustomerHomeApi>(
           create: (context) => CustomerHomeApi(context.read<ApiClient>()),
         ),
+        Provider<DistributorHomeApi>(
+          create: (context) => DistributorHomeApi(context.read<ApiClient>()),
+        ),
         Provider<CustomerOrdersApi>(
           create: (context) => CustomerOrdersApi(context.read<ApiClient>()),
+        ),
+        Provider<DistributorOrdersApi>(
+          create: (context) => DistributorOrdersApi(context.read<ApiClient>()),
+        ),
+        Provider<DistributorTechniciansApi>(
+          create: (context) =>
+              DistributorTechniciansApi(context.read<ApiClient>()),
+        ),
+        Provider<CustomerServicesApi>(
+          create: (context) => CustomerServicesApi(context.read<ApiClient>()),
         ),
         Provider<ProfileApi>(
           create: (context) => ProfileApi(context.read<ApiClient>()),

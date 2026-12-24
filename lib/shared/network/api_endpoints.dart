@@ -25,7 +25,11 @@ class ApiEndpoints {
   // Customer role: customer list and customer details pages.
   static const customers = '$apiPrefix/app/customers';
   static String customerById(int customerId) => '$customers/$customerId';
+  static const customerAddress = '$apiPrefix/app/customer/address';
   static const customerHomepage = '$apiPrefix/app/customer/homepage';
+  static const customerRefill = '$apiPrefix/app/refill';
+  static const customerRefillOrder = '$apiPrefix/app/refill/order';
+  static const customerDeliveryTimeslots = '$apiPrefix/app/delivery-timeslots';
   static const customerOrders = '$apiPrefix/app/orders';
   static const customerSubscriptionPurchase =
       '$apiPrefix/app/subscriptions/purchase';
@@ -34,6 +38,14 @@ class ApiEndpoints {
   // Distributor role: distributor list, nearby, and details pages.
   static const distributors = '$apiPrefix/app/distributors';
   static const nearbyDistributors = '$apiPrefix/app/distributors/nearby';
+  static const distributorHomepage = '$apiPrefix/app/distributor/homepage';
+  static const distributorOrders = '$apiPrefix/app/distributor/orders';
+  static String distributorOrderAccept(int orderId) =>
+      '$distributorOrders/$orderId/accept';
+  static String distributorOrderReject(int orderId) =>
+      '$distributorOrders/$orderId/reject';
+  static const distributorTechnicians =
+      '$apiPrefix/app/distributor/technicians';
   static String distributorById(int distributorId) =>
       '$distributors/$distributorId';
 
