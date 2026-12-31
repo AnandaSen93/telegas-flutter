@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'technician_jobs_provider.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import '../shared/technician_widgets.dart';
+import 'technician_jobs_provider.dart';
+import 'technician_orders_api.dart';
 
 class TechnicianJobsView extends StatefulWidget {
   const TechnicianJobsView({super.key});
@@ -12,7 +16,25 @@ class TechnicianJobsView extends StatefulWidget {
 }
 
 class _TechnicianJobsViewState extends State<TechnicianJobsView> {
+  var _loadStarted = false;
   String _query = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final authSession = context.read<AuthSessionProvider>();
+      unawaited(
+        context.read<TechnicianJobsProvider>().loadOrders(
+          context.read<TechnicianOrdersApi>(),
+          accessToken: authSession.accessToken,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +61,21 @@ class _TechnicianJobsViewState extends State<TechnicianJobsView> {
                   onChanged: (value) => setState(() => _query = value),
                 ),
                 const SizedBox(height: 20),
-                if (jobs.isEmpty)
+                if (!provider.hasLoaded && provider.error == null)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(32),
+                      child: CircularProgressIndicator(
+                        key: Key('technician-jobs-loading'),
+                      ),
+                    ),
+                  )
+                else if (!provider.hasLoaded && provider.error != null)
+                  _JobsError(
+                    message: provider.error!,
+                    onRetry: () => _reloadOrders(context),
+                  )
+                else if (jobs.isEmpty)
                   const _NoJobs(message: 'No jobs match your search.')
                 else
                   for (final job in jobs) ...[
@@ -53,6 +89,41 @@ class _TechnicianJobsViewState extends State<TechnicianJobsView> {
       ),
     );
   }
+
+  void _reloadOrders(BuildContext context) {
+    final authSession = context.read<AuthSessionProvider>();
+    unawaited(
+      context.read<TechnicianJobsProvider>().loadOrders(
+        context.read<TechnicianOrdersApi>(),
+        accessToken: authSession.accessToken,
+        forceReload: true,
+      ),
+    );
+  }
+}
+
+class _JobsError extends StatelessWidget {
+  const _JobsError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: TechnicianColors.muted, fontSize: 13),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        key: const Key('technician-jobs-retry'),
+        onPressed: onRetry,
+        child: const Text('Retry'),
+      ),
+    ],
+  );
 }
 
 class _NoJobs extends StatelessWidget {

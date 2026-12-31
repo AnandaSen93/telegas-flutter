@@ -1,11 +1,90 @@
 import 'package:flutter/foundation.dart';
 
+import 'referral_affiliate_customers_api.dart';
+
 class ReferralAffiliateCustomersProvider extends ChangeNotifier {
   String _searchQuery = '';
   int _nextCustomerNumber = 1008;
-  final List<ReferralAffiliateCustomer> _customers = List.of(_sampleCustomers);
+  final List<ReferralAffiliateCustomer> _customers = [];
+  bool _isLoading = false;
+  String? _error;
+  int _page = 1;
+  int _pageSize = 20;
+  int _total = 0;
+  int _totalPages = 1;
+  int _loadGeneration = 0;
 
   String get searchQuery => _searchQuery;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+  int get page => _page;
+  int get pageSize => _pageSize;
+  int get total => _total;
+  int get totalPages => _totalPages;
+  bool get hasPreviousPage => _page > 1;
+  bool get hasNextPage => _page < _totalPages;
+
+  Future<void> loadCustomers(
+    ReferralAffiliateCustomersApi api, {
+    required String? accessToken,
+    int page = 1,
+  }) async {
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      _error = 'Your login session has expired. Please sign in again.';
+      notifyListeners();
+      return;
+    }
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _error = null;
+    final generation = ++_loadGeneration;
+    notifyListeners();
+    try {
+      final result = await api.getCustomers(
+        accessToken: accessToken,
+        page: page,
+        pageSize: _pageSize,
+      );
+      if (generation != _loadGeneration) return;
+      _page = result.page;
+      _pageSize = result.pageSize;
+      _total = result.total;
+      _totalPages = result.totalPages;
+      _customers
+        ..clear()
+        ..addAll(
+          result.items.map(
+            (item) => ReferralAffiliateCustomer(
+              name: item.name,
+              reference: 'TG-CUS-${item.id}',
+              status: item.status.toUpperCase() == 'PENDING_VERIFICATION'
+                  ? AffiliateCustomerStatus.pending
+                  : AffiliateCustomerStatus.active,
+              note: item.referralStatus.isEmpty ? null : item.referralStatus,
+              email: item.email,
+              phoneNumber: item.phone,
+            ),
+          ),
+        );
+    } on Exception catch (error) {
+      if (generation == _loadGeneration) _error = error.toString();
+    } finally {
+      if (generation == _loadGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> reload(ReferralAffiliateCustomersApi api, String? accessToken) =>
+      loadCustomers(api, accessToken: accessToken, page: _page);
+
+  Future<void> loadPage(
+    ReferralAffiliateCustomersApi api,
+    String? accessToken,
+    int page,
+  ) => loadCustomers(api, accessToken: accessToken, page: page);
 
   List<ReferralAffiliateCustomer> get customers {
     final query = _searchQuery.trim().toLowerCase();
@@ -50,47 +129,6 @@ class ReferralAffiliateCustomersProvider extends ChangeNotifier {
     _searchQuery = query;
     notifyListeners();
   }
-
-  static final _sampleCustomers = [
-    ReferralAffiliateCustomer(
-      name: 'Akosua Frimpong',
-      reference: 'TG-CUS-1003',
-      status: AffiliateCustomerStatus.active,
-      email: 'akosua.frimpong@example.com',
-      phoneNumber: '+233 20 555 1003',
-      dateOfBirth: DateTime(1992, 4, 12),
-      gender: 'Female',
-      estate: 'Sunset Heights 1795677257 (EST-1039)',
-      assignedUnit: 'Estate B14',
-      addressLine1: '12 Palm Avenue',
-      addressLine2: 'Block B, Apartment 3',
-      city: 'Accra',
-      state: 'Greater Accra',
-      pincode: '00233',
-      country: 'Ghana',
-    ),
-    const ReferralAffiliateCustomer(
-      name: 'Yaw Owusu',
-      reference: 'TG-LEAD-1004',
-      note: 'Verification pending',
-      status: AffiliateCustomerStatus.pending,
-    ),
-    const ReferralAffiliateCustomer(
-      name: 'Abena Koomson',
-      reference: 'TG-CUS-1005',
-      status: AffiliateCustomerStatus.active,
-    ),
-    const ReferralAffiliateCustomer(
-      name: 'Nana Osei',
-      reference: 'TG-CUS-1006',
-      status: AffiliateCustomerStatus.active,
-    ),
-    const ReferralAffiliateCustomer(
-      name: 'Akosua Frimpong',
-      reference: 'TG-CUS-1007',
-      status: AffiliateCustomerStatus.active,
-    ),
-  ];
 }
 
 class ReferralAffiliateCustomer {

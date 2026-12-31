@@ -3,6 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/models/job_status.dart';
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import '../history/technician_history_api.dart';
+import '../home/technician_home_api.dart';
+import '../home/technician_home_provider.dart';
+import '../jobs/technician_orders_api.dart';
 import '../jobs/technician_jobs_provider.dart';
 import '../notifications/technician_notifications_provider.dart';
 import '../notifications/technician_notifications_view.dart';
@@ -336,65 +341,203 @@ class TechnicianStatusChip extends StatelessWidget {
 
 void showTechnicianJobDetails(BuildContext context, TechnicianJob job) {
   final provider = context.read<TechnicianJobsProvider>();
+  var isUpdating = false;
+  String? updateError;
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) => SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        decoration: const BoxDecoration(
-          color: TechnicianColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              job.id,
-              style: const TextStyle(
-                color: TechnicianColors.ink,
-                fontFamily: AppTypography.headingFontFamily,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              '${job.customerName} · ${job.service}',
-              style: const TextStyle(color: TechnicianColors.muted),
-            ),
-            const SizedBox(height: 18),
-            _DetailLine(icon: Icons.location_on_outlined, text: job.address),
-            _DetailLine(
-              icon: Icons.route_outlined,
-              text: '${job.distance} · ${job.travelTime}',
-            ),
-            _DetailLine(icon: Icons.schedule_outlined, text: job.schedule),
-            _DetailLine(
-              icon: Icons.assignment_outlined,
-              text: job.instructions,
-            ),
-            const SizedBox(height: 16),
-            if (job.status != JobStatus.completed)
-              FilledButton(
-                key: const Key('technician-job-advance'),
-                onPressed: () {
-                  provider.advanceJob(job.id);
-                  Navigator.of(sheetContext).pop();
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: TechnicianColors.orange,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) => SafeArea(
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          decoration: const BoxDecoration(
+            color: TechnicianColors.background,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  job.id,
+                  style: const TextStyle(
+                    color: TechnicianColors.ink,
+                    fontFamily: AppTypography.headingFontFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                child: Text(_nextActionLabel(job.status)),
-              ),
-          ],
+                const SizedBox(height: 5),
+                Text(
+                  '${job.customerName} · ${job.service}'
+                  '${job.itemQuantity == null ? '' : ' × ${job.itemQuantity}'}',
+                  style: const TextStyle(color: TechnicianColors.muted),
+                ),
+                const SizedBox(height: 18),
+                _DetailLine(
+                  icon: Icons.flag_outlined,
+                  text: 'Status: ${job.status.label}',
+                ),
+                _DetailLine(
+                  icon: Icons.location_on_outlined,
+                  text: job.address.isEmpty
+                      ? 'Address unavailable'
+                      : job.address,
+                ),
+                if (job.distance.isNotEmpty || job.travelTime.isNotEmpty)
+                  _DetailLine(
+                    icon: Icons.route_outlined,
+                    text: [
+                      job.distance,
+                      job.travelTime,
+                    ].where((value) => value.isNotEmpty).join(' · '),
+                  ),
+                _DetailLine(
+                  icon: Icons.schedule_outlined,
+                  text: job.schedule.isEmpty
+                      ? 'Schedule unavailable'
+                      : job.schedule,
+                ),
+                _DetailLine(
+                  icon: Icons.assignment_outlined,
+                  text: job.instructions.isEmpty
+                      ? 'No delivery instructions'
+                      : job.instructions,
+                ),
+                if (job.orderType?.isNotEmpty == true)
+                  _DetailLine(
+                    icon: Icons.receipt_long_outlined,
+                    text: 'Order type: ${job.orderType}',
+                  ),
+                if (job.customerPhone?.isNotEmpty == true)
+                  _DetailLine(
+                    icon: Icons.phone_outlined,
+                    text: job.customerPhone!,
+                  ),
+                if (job.customerEmail?.isNotEmpty == true)
+                  _DetailLine(
+                    icon: Icons.email_outlined,
+                    text: job.customerEmail!,
+                  ),
+                if (job.totalAmount != null)
+                  _DetailLine(
+                    icon: Icons.payments_outlined,
+                    text:
+                        'Total: ${job.currency ?? ''} '
+                        '${job.totalAmount!.toStringAsFixed(2)}',
+                  ),
+                if (job.paymentStatus?.isNotEmpty == true)
+                  _DetailLine(
+                    icon: Icons.payment_outlined,
+                    text: 'Payment status: ${job.paymentStatus}',
+                  ),
+                if (job.distributorName?.isNotEmpty == true)
+                  _DetailLine(
+                    icon: Icons.store_outlined,
+                    text: 'Distributor: ${job.distributorName}',
+                  ),
+                const SizedBox(height: 16),
+                if (updateError != null) ...[
+                  Text(
+                    updateError!,
+                    key: const Key('technician-job-update-error'),
+                    style: const TextStyle(
+                      color: Color(0xFFB3261E),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (job.status != JobStatus.completed)
+                  FilledButton(
+                    key: const Key('technician-job-advance'),
+                    onPressed: isUpdating
+                        ? null
+                        : () async {
+                            if (job.status == JobStatus.requested) {
+                              provider.advanceJob(job.id);
+                              Navigator.of(sheetContext).pop();
+                              return;
+                            }
+                            setSheetState(() {
+                              isUpdating = true;
+                              updateError = null;
+                            });
+                            final nextStatus = job.status == JobStatus.accepted
+                                ? JobStatus.onTheWay
+                                : JobStatus.completed;
+                            final accessToken = context
+                                .read<AuthSessionProvider>()
+                                .accessToken;
+                            final ordersApi = context
+                                .read<TechnicianOrdersApi>();
+                            final historyApi = context
+                                .read<TechnicianHistoryApi>();
+                            final homeProvider = context
+                                .read<TechnicianHomeProvider>();
+                            final homeApi = context.read<TechnicianHomeApi>();
+                            final messenger = ScaffoldMessenger.of(context);
+                            try {
+                              await provider.updateDeliveryStatus(
+                                orderId: job.orderId,
+                                status: nextStatus,
+                                ordersApi: ordersApi,
+                                historyApi: historyApi,
+                                accessToken: accessToken,
+                              );
+                              await homeProvider.loadHomepage(
+                                homeApi,
+                                accessToken: accessToken,
+                                forceReload: true,
+                              );
+                              if (!sheetContext.mounted) return;
+                              Navigator.of(sheetContext).pop();
+                              messenger
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${job.id} updated to '
+                                      '${nextStatus.label}.',
+                                    ),
+                                  ),
+                                );
+                            } on Exception catch (error) {
+                              if (sheetContext.mounted) {
+                                setSheetState(() {
+                                  isUpdating = false;
+                                  updateError = error.toString();
+                                });
+                              }
+                            }
+                          },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: TechnicianColors.orange,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: isUpdating
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(_nextActionLabel(job.status)),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     ),

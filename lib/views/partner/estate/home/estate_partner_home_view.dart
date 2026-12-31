@@ -1,22 +1,51 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/auth/auth_session_provider.dart';
 import '../customers/estate_partner_add_customer_view.dart';
 import '../notifications/estate_partner_notifications_provider.dart';
 import '../notifications/estate_partner_notifications_view.dart';
 import '../profile/estate_partner_profile_provider.dart';
 import '../units/estate_partner_add_unit_view.dart';
+import '../units/estate_partner_units_provider.dart';
+import 'estate_partner_home_api.dart';
 import 'estate_partner_home_provider.dart';
 
-class EstatePartnerHomeView extends StatelessWidget {
+class EstatePartnerHomeView extends StatefulWidget {
   const EstatePartnerHomeView({super.key});
 
+  @override
+  State<EstatePartnerHomeView> createState() => _EstatePartnerHomeViewState();
+}
+
+class _EstatePartnerHomeViewState extends State<EstatePartnerHomeView> {
   static const _ink = Color(0xFF1F3448);
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        context.read<EstatePartnerHomeProvider>().loadHomepage(
+          context.read<EstatePartnerHomeApi>(),
+          accessToken: context.read<AuthSessionProvider>().accessToken,
+          forceReload: true,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final home = context.read<EstatePartnerHomeProvider>();
+    final home = context.watch<EstatePartnerHomeProvider>();
+    final homepage = home.homepage;
     final unreadCount = context
         .watch<EstatePartnerNotificationsProvider>()
         .unreadCount;
@@ -48,41 +77,56 @@ class EstatePartnerHomeView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            _EstateSummaryCard(home: home),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _StatisticCard(
-                      key: const Key('estate-housing-units'),
-                      icon: Icons.home_outlined,
-                      value: '${EstatePartnerHomeProvider.housingUnits}',
-                      label: 'Estates',
+            if (homepage != null) ...[
+              _EstateSummaryCard(latestEstate: homepage.latestEstate),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _StatisticCard(
+                        key: const Key('estate-housing-units'),
+                        icon: Icons.home_outlined,
+                        value: '${homepage.totalEstateCount}',
+                        label: 'Estates',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatisticCard(
-                      key: const Key('estate-gas-connected'),
-                      icon: Icons.local_fire_department_outlined,
-                      value: '${EstatePartnerHomeProvider.gasConnected}',
-                      label: 'Gas Connected',
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatisticCard(
+                        key: const Key('estate-gas-connected'),
+                        icon: Icons.local_fire_department_outlined,
+                        value: '${homepage.totalIotDeviceCount}',
+                        label: 'IOT Connected',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatisticCard(
-                      key: const Key('estate-active-customers'),
-                      icon: Icons.people_outline,
-                      value: '${EstatePartnerHomeProvider.activeCustomers}',
-                      label: 'Active Customers',
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatisticCard(
+                        key: const Key('estate-active-customers'),
+                        icon: Icons.people_outline,
+                        value: '${homepage.totalCustomerCount}',
+                        label: 'Customers',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ] else if (home.isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(
+                    key: Key('estate-home-loading'),
+                  ),
+                ),
+              )
+            else if (home.error != null)
+              _HomepageError(
+                message: home.error!,
+                onRetry: () => _reloadHomepage(context),
+              ),
             const SizedBox(height: 28),
             const Text(
               'Quick Actions',
@@ -174,20 +218,41 @@ class EstatePartnerHomeView extends StatelessWidget {
     }
   */
 
+  static void _reloadHomepage(BuildContext context) {
+    unawaited(
+      context.read<EstatePartnerHomeProvider>().loadHomepage(
+        context.read<EstatePartnerHomeApi>(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        forceReload: true,
+      ),
+    );
+  }
+
   static void _openAddUnit(BuildContext context) {
+    final unitsProvider = context.read<EstatePartnerUnitsProvider>();
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const EstatePartnerAddUnitView()),
+      MaterialPageRoute<void>(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: unitsProvider,
+          child: const EstatePartnerAddUnitView(),
+        ),
+      ),
     );
   }
 
   static void _openAddCustomer(BuildContext context) {
     final profile = context.read<EstatePartnerProfileProvider>();
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+    final latestEstate = context
+        .read<EstatePartnerHomeProvider>()
+        .homepage
+        ?.latestEstate;
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => EstatePartnerAddCustomerView(
-          estateName: profile.estateName,
-          estateCode: profile.estateCode,
-          estateRegion: profile.estateRegion,
+          estateName: latestEstate?.estateName ?? profile.estateName,
+          estateCode: latestEstate?.estateCode ?? profile.estateCode,
+          estateRegion: latestEstate?.location ?? profile.estateRegion,
+          estateId: latestEstate?.id,
         ),
       ),
     );
@@ -201,6 +266,27 @@ class EstatePartnerHomeView extends StatelessWidget {
           value: notifications,
           child: const EstatePartnerNotificationsView(),
         ),
+      ),
+    );
+  }
+}
+
+class _HomepageError extends StatelessWidget {
+  const _HomepageError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
       ),
     );
   }
@@ -244,7 +330,7 @@ class _DashboardHeader extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               const Text(
-                'Good Morning, Jenny',
+                'Good Morning',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -300,9 +386,9 @@ class _DashboardHeader extends StatelessWidget {
 }
 
 class _EstateSummaryCard extends StatelessWidget {
-  const _EstateSummaryCard({required this.home});
+  const _EstateSummaryCard({required this.latestEstate});
 
-  final EstatePartnerHomeProvider home;
+  final EstateManagerLatestEstate? latestEstate;
 
   @override
   Widget build(BuildContext context) {
@@ -339,34 +425,39 @@ class _EstateSummaryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 11),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'PRIMARY ESTATE',
+                    const Text(
+                      'LATEST ESTATE',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 11,
                         letterSpacing: 1.2,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      EstatePartnerHomeProvider.estateName,
+                      latestEstate?.estateName ?? 'No estates yet',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      '${EstatePartnerHomeProvider.estateCode} · '
-                      '${EstatePartnerHomeProvider.estateRegion}',
-                      style: TextStyle(color: Color(0xFFFFE6D9), fontSize: 14),
+                      latestEstate == null
+                          ? 'Add an estate to get started'
+                          : '${latestEstate!.estateCode} · '
+                                '${latestEstate!.location}',
+                      style: const TextStyle(
+                        color: Color(0xFFFFE6D9),
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),

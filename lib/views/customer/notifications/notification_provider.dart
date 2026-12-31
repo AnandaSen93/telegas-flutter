@@ -30,49 +30,7 @@ class AppNotification {
 }
 
 class NotificationProvider extends ChangeNotifier {
-  static const _initialNotifications = <AppNotification>[
-    AppNotification(
-      id: 'low-gas',
-      title: 'Low gas alert',
-      message: 'Your gas level is getting low. Plan a refill soon.',
-      timeLabel: '2 hours ago',
-      icon: Icons.local_fire_department_outlined,
-      isRead: false,
-    ),
-    AppNotification(
-      id: 'order-delivered',
-      title: 'Order delivered',
-      message: 'Your order TG-ORD-1001 has been delivered.',
-      timeLabel: 'Yesterday',
-      icon: Icons.local_shipping_outlined,
-      isRead: false,
-    ),
-    AppNotification(
-      id: 'payment-received',
-      title: 'Payment received',
-      message: 'Your recent TeleGas payment was received.',
-      timeLabel: '2 days ago',
-      icon: Icons.receipt_long_outlined,
-      isRead: false,
-    ),
-    AppNotification(
-      id: 'service-scheduled',
-      title: 'Service scheduled',
-      message: 'A technician visit has been scheduled for your account.',
-      timeLabel: '4 days ago',
-      icon: Icons.event_available_outlined,
-      isRead: true,
-    ),
-    AppNotification(
-      id: 'welcome',
-      title: 'Welcome to TeleGas',
-      message: 'Manage your gas and water services from one place.',
-      timeLabel: '1 week ago',
-      icon: Icons.waving_hand_outlined,
-      isRead: true,
-    ),
-  ];
-  final List<AppNotification> _notifications = List.of(_initialNotifications);
+  final List<AppNotification> _notifications = [];
 
   NotificationFilter _filter = NotificationFilter.all;
 
@@ -90,9 +48,7 @@ class NotificationProvider extends ChangeNotifier {
 
   void clearSessionData() {
     _filter = NotificationFilter.all;
-    _notifications
-      ..clear()
-      ..addAll(_initialNotifications);
+    _notifications.clear();
     notifyListeners();
   }
 

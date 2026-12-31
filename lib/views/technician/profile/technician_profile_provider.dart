@@ -137,14 +137,7 @@ class TechnicianProfileProvider extends ChangeNotifier {
         dateOfBirth: _dateOfBirth == null
             ? null
             : '${_dateOfBirth!.year.toString().padLeft(4, '0')}-${_dateOfBirth!.month.toString().padLeft(2, '0')}-${_dateOfBirth!.day.toString().padLeft(2, '0')}',
-        addressType: 'RESIDENTIAL',
-        addressLine1: _address.trim(),
-        addressLine2: _addressLine2,
-        landmark: _landmark,
-        city: _city,
-        stateRegion: _region,
-        postalCode: _postalCode,
-        country: _country,
+        includeAddress: false,
         removeAvatar: false,
         avatarBytes: _profileImageChanged ? _profileImage : null,
         avatarFileName: _profileImageFileName,

@@ -20,28 +20,6 @@ class _ReferralAffiliateAddCustomerSheetState
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
   static const _border = Color(0xFFDCE8F1);
-  /*
-    // 4th Dec 2026 hide after team discussion
-    static const _estates = [
-      'Sunset Heights 1795677257 (EST-1039)',
-      'Cantonments Gardens (TG-EST-001)',
-    ];
-    static const _units = [
-      'Estate A04',
-      'Estate B05',
-      'Estate B14',
-      'Estate C08',
-      'Estate D22',
-    ];
-  */
-  static const _countries = [
-    'Ghana',
-    'Nigeria',
-    'Kenya',
-    'United Kingdom',
-    'United States',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   String? _gender;
   String? _estate;
@@ -178,21 +156,18 @@ class _ReferralAffiliateAddCustomerSheetState
                           onSaved: (value) =>
                               _addressLine2 = value?.trim() ?? '',
                         ),
-                        _dropdown(
+                        _textField(
                           keyName: 'affiliate-add-customer-city',
                           label: 'City *',
-                          value: _city,
-                          items: ReferralAffiliateProfileProvider.cities,
-                          onChanged: (value) => setState(() => _city = value),
-                          validator: (value) =>
-                              value == null ? 'Select a city' : null,
+                          initialValue: widget.customer?.city ?? '',
+                          onSaved: (value) => _city = value?.trim() ?? '',
+                          validator: _requiredValidator('Enter a city'),
                         ),
-                        _dropdown(
+                        _textField(
                           keyName: 'affiliate-add-customer-state',
                           label: 'State',
-                          value: _state,
-                          items: ReferralAffiliateProfileProvider.regions,
-                          onChanged: (value) => setState(() => _state = value),
+                          initialValue: widget.customer?.state ?? '',
+                          onSaved: (value) => _state = value?.trim() ?? '',
                         ),
                         _textField(
                           keyName: 'affiliate-add-customer-pincode',
@@ -202,13 +177,11 @@ class _ReferralAffiliateAddCustomerSheetState
                           onSaved: (value) => _pincode = value?.trim() ?? '',
                           validator: _requiredValidator('Enter a pincode'),
                         ),
-                        _dropdown(
+                        _textField(
                           keyName: 'affiliate-add-customer-country',
                           label: 'Country',
-                          value: _country,
-                          items: _countries,
-                          onChanged: (value) =>
-                              setState(() => _country = value),
+                          initialValue: widget.customer?.country ?? 'Ghana',
+                          onSaved: (value) => _country = value?.trim() ?? '',
                         ),
                       ],
                     ),

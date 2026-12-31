@@ -30,48 +30,7 @@ class TechnicianNotification {
 }
 
 class TechnicianNotificationsProvider extends ChangeNotifier {
-  final List<TechnicianNotification> _notifications = [
-    const TechnicianNotification(
-      id: 'new-job',
-      title: 'New job assigned',
-      message: 'Ama Mensah · Refill delivery',
-      timeLabel: '12 minutes ago',
-      icon: Icons.assignment_add,
-      isRead: false,
-    ),
-    const TechnicianNotification(
-      id: 'job-accepted',
-      title: 'Job accepted',
-      message: 'Kwame Boateng · Meter inspection',
-      timeLabel: '45 minutes ago',
-      icon: Icons.task_alt_outlined,
-      isRead: false,
-    ),
-    const TechnicianNotification(
-      id: 'job-on-the-way',
-      title: 'Work in progress',
-      message: 'You are on the way to Akosua Frimpong.',
-      timeLabel: '1 hour ago',
-      icon: Icons.directions_car_outlined,
-      isRead: false,
-    ),
-    const TechnicianNotification(
-      id: 'job-completed',
-      title: 'Job completed',
-      message: 'Your service for Kojo Antwi was recorded.',
-      timeLabel: 'Yesterday',
-      icon: Icons.check_circle_outline,
-      isRead: true,
-    ),
-    const TechnicianNotification(
-      id: 'account-update',
-      title: 'Account update',
-      message: 'Your technician profile is up to date.',
-      timeLabel: '2 days ago',
-      icon: Icons.person_outline,
-      isRead: true,
-    ),
-  ];
+  final List<TechnicianNotification> _notifications = [];
 
   TechnicianNotificationFilter _filter = TechnicianNotificationFilter.all;
 

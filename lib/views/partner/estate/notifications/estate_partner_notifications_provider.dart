@@ -31,48 +31,7 @@ class EstatePartnerNotification {
 }
 
 class EstatePartnerNotificationsProvider extends ChangeNotifier {
-  final List<EstatePartnerNotification> _notifications = [
-    const EstatePartnerNotification(
-      id: 'unit-connection',
-      title: 'Estate connection completed',
-      message: 'Gas service is now connected at Estate B14.',
-      timeLabel: '1 hour ago',
-      icon: Icons.local_fire_department_outlined,
-      isRead: false,
-    ),
-    const EstatePartnerNotification(
-      id: 'new-customer',
-      title: 'New customer added',
-      message: 'Ama Mensah was added to Estate B14.',
-      timeLabel: 'Today, 9:15 AM',
-      icon: Icons.person_add_alt_1_outlined,
-      isRead: false,
-    ),
-    const EstatePartnerNotification(
-      id: 'installation-scheduled',
-      title: 'Installation scheduled',
-      message: 'A gas connection visit is scheduled for Estate D22.',
-      timeLabel: 'Yesterday',
-      icon: Icons.event_available_outlined,
-      isRead: false,
-    ),
-    const EstatePartnerNotification(
-      id: 'commission-update',
-      title: 'Commission update',
-      message: 'Your latest estate commission summary is ready.',
-      timeLabel: '2 days ago',
-      icon: Icons.account_balance_wallet_outlined,
-      isRead: true,
-    ),
-    const EstatePartnerNotification(
-      id: 'unit-review',
-      title: 'Estate review reminder',
-      message: 'Review vacant and pending estates in your estate.',
-      timeLabel: '4 days ago',
-      icon: Icons.apartment_outlined,
-      isRead: true,
-    ),
-  ];
+  final List<EstatePartnerNotification> _notifications = [];
 
   EstateNotificationFilter _filter = EstateNotificationFilter.all;
 

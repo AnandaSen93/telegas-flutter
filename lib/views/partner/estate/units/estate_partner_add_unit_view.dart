@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
-import '../profile/estate_partner_profile_provider.dart';
+import '../../../shared/auth/auth_session_provider.dart';
+import 'estate_partner_estates_api.dart';
 import 'estate_partner_units_provider.dart';
 
 class EstatePartnerAddUnitView extends StatefulWidget {
@@ -20,20 +22,61 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
   static const _border = Color(0xFFE7DCD5);
-  static const _countries = [
-    'Ghana',
-    'Nigeria',
-    'Kenya',
-    'United Kingdom',
-    'United States',
-  ];
 
   final _formKey = GlobalKey<FormState>();
-  String? _city;
-  String? _region;
-  String? _country = 'Ghana';
+  late final TextEditingController _estateNameController;
+  late final TextEditingController _estateCodeController;
+  late final TextEditingController _contactPersonController;
+  late final TextEditingController _contactEmailController;
+  late final TextEditingController _contactPhoneController;
+  late final TextEditingController _addressController;
+  late final TextEditingController _cityController;
+  late final TextEditingController _regionController;
+  late final TextEditingController _postalCodeController;
+  late final TextEditingController _countryController;
+  var _isSubmitting = false;
 
   bool get _isEditing => widget.unit != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final unit = widget.unit;
+    _estateNameController = TextEditingController(text: unit?.unitNumber ?? '');
+    _estateCodeController = TextEditingController(text: unit?.estateCode ?? '');
+    _contactPersonController = TextEditingController(
+      text: unit?.contactPerson ?? '',
+    );
+    _contactEmailController = TextEditingController(
+      text: unit?.contactEmail ?? '',
+    );
+    _contactPhoneController = TextEditingController(
+      text: unit?.contactPhone ?? '',
+    );
+    _addressController = TextEditingController(text: unit?.address ?? '');
+    _cityController = TextEditingController(text: unit?.city ?? '');
+    _regionController = TextEditingController(text: unit?.region ?? '');
+    _postalCodeController = TextEditingController(text: unit?.postalCode ?? '');
+    final country = unit?.country.trim() ?? '';
+    _countryController = TextEditingController(
+      text: country.isEmpty ? 'Ghana' : country,
+    );
+  }
+
+  @override
+  void dispose() {
+    _estateNameController.dispose();
+    _estateCodeController.dispose();
+    _contactPersonController.dispose();
+    _contactEmailController.dispose();
+    _contactPhoneController.dispose();
+    _addressController.dispose();
+    _cityController.dispose();
+    _regionController.dispose();
+    _postalCodeController.dispose();
+    _countryController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +95,9 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                     child: IconButton(
                       key: const Key('estate-add-unit-back'),
                       tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       icon: const Icon(
                         Icons.arrow_back_ios_new,
                         color: _ink,
@@ -100,16 +145,19 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                       _textField(
                         keyName: 'estate-add-unit-estate-name',
                         label: 'Estate name *',
+                        controller: _estateNameController,
                         validator: _requiredValidator('Enter an estate name'),
                       ),
                       _textField(
                         keyName: 'estate-add-unit-estate-code',
                         label: 'Estate code',
+                        controller: _estateCodeController,
                         validator: _validateEstateCode,
                       ),
                       _textField(
                         keyName: 'estate-add-unit-manager',
                         label: 'Manager / Contact person *',
+                        controller: _contactPersonController,
                         validator: _requiredValidator(
                           'Enter a manager or contact person',
                         ),
@@ -117,46 +165,43 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                       _textField(
                         keyName: 'estate-add-unit-contact-email',
                         label: 'Contact email',
+                        controller: _contactEmailController,
                         keyboardType: TextInputType.emailAddress,
                         validator: _validateEmail,
                       ),
                       _textField(
                         keyName: 'estate-add-unit-contact-phone',
                         label: 'Contact phone',
+                        controller: _contactPhoneController,
                         keyboardType: TextInputType.phone,
                         validator: _validatePhone,
                       ),
                       _textField(
                         keyName: 'estate-add-unit-address',
                         label: 'Address *',
+                        controller: _addressController,
                         validator: _requiredValidator('Enter an address'),
                       ),
-                      _dropdown(
+                      _textField(
                         keyName: 'estate-add-unit-city',
                         label: 'City *',
-                        value: _city,
-                        items: EstatePartnerProfileProvider.cities,
-                        onChanged: (value) => setState(() => _city = value),
-                        validator: (value) =>
-                            value == null ? 'Select a city' : null,
+                        controller: _cityController,
+                        validator: _requiredValidator('Enter a city'),
                       ),
-                      _dropdown(
+                      _textField(
                         keyName: 'estate-add-unit-region',
                         label: 'State / Region',
-                        value: _region,
-                        items: EstatePartnerProfileProvider.regions,
-                        onChanged: (value) => setState(() => _region = value),
+                        controller: _regionController,
                       ),
-                      _dropdown(
+                      _textField(
                         keyName: 'estate-add-unit-country',
                         label: 'Country',
-                        value: _country,
-                        items: _countries,
-                        onChanged: (value) => setState(() => _country = value),
+                        controller: _countryController,
                       ),
                       _textField(
                         keyName: 'estate-add-unit-postal-code',
                         label: 'Postal / Pincode',
+                        controller: _postalCodeController,
                         keyboardType: TextInputType.text,
                       ),
                       /*
@@ -182,7 +227,7 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                 height: 50,
                 child: FilledButton(
                   key: const Key('estate-add-unit-submit'),
-                  onPressed: _submit,
+                  onPressed: _isSubmitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: _orange,
                     foregroundColor: Colors.white,
@@ -190,13 +235,22 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
                       borderRadius: BorderRadius.circular(13),
                     ),
                   ),
-                  child: Text(
-                    _isEditing ? 'Update Estate' : 'Add Estate',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _isEditing ? 'Update Estate' : 'Add Estate',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -255,6 +309,7 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
   Widget _textField({
     required String keyName,
     required String label,
+    TextEditingController? controller,
     TextInputType keyboardType = TextInputType.text,
     FormFieldValidator<String>? validator,
   }) {
@@ -262,39 +317,13 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         key: Key(keyName),
+        controller: controller,
         keyboardType: keyboardType,
         textCapitalization: keyboardType == TextInputType.text
             ? TextCapitalization.words
             : TextCapitalization.none,
         validator: validator,
         decoration: _decoration(label),
-      ),
-    );
-  }
-
-  Widget _dropdown({
-    required String keyName,
-    required String label,
-    required String? value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-    FormFieldValidator<String>? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: DropdownButtonFormField<String>(
-        key: Key(keyName),
-        initialValue: value,
-        isExpanded: true,
-        style: const TextStyle(color: _ink, fontSize: 14),
-        iconEnabledColor: _muted,
-        decoration: _decoration(label),
-        items: [
-          for (final item in items)
-            DropdownMenuItem(value: item, child: Text(item)),
-        ],
-        onChanged: onChanged,
-        validator: validator,
       ),
     );
   }
@@ -319,22 +348,96 @@ class _EstatePartnerAddUnitViewState extends State<EstatePartnerAddUnitView> {
     ),
   );
 
-  void _submit() {
-    if (_formKey.currentState?.validate() != true) {
+  Future<void> _submit() async {
+    if (_isSubmitting || _formKey.currentState?.validate() != true) return;
+
+    final unit = widget.unit;
+    if (_isEditing && unit?.id == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Unable to update estate: estate ID is missing.'),
+          ),
+        );
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEditing
-                ? 'Form is valid. Estate updates are not connected to estate services yet.'
-                : 'Form is valid. Estate saving is not connected to estate services yet.',
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Your login session has expired. Please sign in again.',
+            ),
           ),
-        ),
+        );
+      return;
+    }
+
+    final estatesApi = context.read<EstatePartnerEstatesApi>();
+    final unitsProvider = context.read<EstatePartnerUnitsProvider>();
+    setState(() => _isSubmitting = true);
+    try {
+      final estateName = _estateNameController.text;
+      final estateCode = _estateCodeController.text;
+      final contactPerson = _contactPersonController.text;
+      final contactPhone = _contactPhoneController.text;
+      final contactEmail = _contactEmailController.text;
+      final address = _addressController.text;
+      final city = _cityController.text;
+      final region = _regionController.text;
+      final postalCode = _postalCodeController.text;
+      final country = _countryController.text;
+      if (unit == null) {
+        await estatesApi.addEstate(
+          accessToken: accessToken,
+          estateName: estateName,
+          estateCode: estateCode,
+          contactPerson: contactPerson,
+          contactPhone: contactPhone,
+          contactEmail: contactEmail,
+          address: address,
+          city: city,
+          region: region,
+          postalCode: postalCode,
+          country: country,
+        );
+      } else {
+        await estatesApi.updateEstate(
+          accessToken: accessToken,
+          estateId: unit.id!,
+          estateName: estateName,
+          estateCode: estateCode,
+          contactPerson: contactPerson,
+          contactPhone: contactPhone,
+          contactEmail: contactEmail,
+          address: address,
+          city: city,
+          region: region,
+          postalCode: postalCode,
+          country: country,
+        );
+      }
+
+      await unitsProvider.loadPage(
+        estatesApi,
+        accessToken: accessToken,
+        page: unitsProvider.page,
+        forceReload: true,
       );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   static FormFieldValidator<String> _requiredValidator(String message) =>

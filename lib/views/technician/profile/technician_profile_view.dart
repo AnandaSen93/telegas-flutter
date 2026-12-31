@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
 import '../../shared/auth/auth_session_provider.dart';
+import '../../shared/api/api_exception.dart';
 import '../../shared/profile/profile_api.dart';
 import '../shared/technician_widgets.dart';
 import 'technician_profile_options_view.dart';
@@ -102,10 +103,7 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                     label: 'Full Name',
                     icon: Icons.person_outline,
                     keyboardType: TextInputType.name,
-                    validator: (value) =>
-                        value == null || value.trim().length < 2
-                        ? 'Enter your name'
-                        : null,
+                    validator: _validateName,
                     onChanged: profile.setName,
                   ),
                   _readOnlyField(
@@ -121,93 +119,11 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
                     label: 'Mobile Number',
                     icon: Icons.phone_iphone_outlined,
                     keyboardType: TextInputType.phone,
-                    validator: (value) =>
-                        value == null ||
-                            !RegExp(
-                              r'^\+?[0-9\s-]{7,16}$',
-                            ).hasMatch(value.trim())
-                        ? 'Enter a valid mobile number'
-                        : null,
+                    validator: _validateMobileNumber,
                     onChanged: profile.setMobileNumber,
                   ),
                   _genderDropdown(profile),
                   _dateOfBirthField(profile),
-                  const SizedBox(height: 10),
-                  const Text('Address Details', style: _sectionTitleStyle),
-                  const SizedBox(height: 11),
-                  _textField(
-                    key: const Key('technician-profile-address'),
-                    initialValue: profile.address,
-                    label: 'Address Line 1',
-                    icon: Icons.location_on_outlined,
-                    keyboardType: TextInputType.streetAddress,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter address line 1'
-                        : null,
-                    onChanged: profile.setAddress,
-                  ),
-                  _textField(
-                    key: const Key('technician-profile-address-line-2'),
-                    initialValue: profile.addressLine2,
-                    label: 'Address Line 2',
-                    icon: Icons.maps_home_work_outlined,
-                    keyboardType: TextInputType.streetAddress,
-                    validator: (_) => null,
-                    onChanged: profile.setAddressLine2,
-                  ),
-                  _textField(
-                    key: const Key('technician-profile-city'),
-                    initialValue: profile.city ?? '',
-                    label: 'City',
-                    icon: Icons.location_city_outlined,
-                    keyboardType: TextInputType.streetAddress,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter city'
-                        : null,
-                    onChanged: (value) => profile.setCity(value),
-                  ),
-                  _textField(
-                    key: const Key('technician-profile-region'),
-                    initialValue: profile.region ?? '',
-                    label: 'State',
-                    icon: Icons.map_outlined,
-                    keyboardType: TextInputType.streetAddress,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter state'
-                        : null,
-                    onChanged: (value) => profile.setRegion(value),
-                  ),
-                  _textField(
-                    key: const Key('technician-profile-country'),
-                    initialValue: profile.country,
-                    label: 'Country',
-                    icon: Icons.public_outlined,
-                    keyboardType: TextInputType.text,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter country'
-                        : null,
-                    onChanged: profile.setCountry,
-                  ),
-                  _textField(
-                    key: const Key('technician-profile-postal-code'),
-                    initialValue: profile.postalCode,
-                    label: 'Postal Code',
-                    icon: Icons.markunread_mailbox_outlined,
-                    keyboardType: TextInputType.text,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter postal code'
-                        : null,
-                    onChanged: profile.setPostalCode,
-                  ),
-                  _textField(
-                    key: const Key('technician-profile-landmark'),
-                    initialValue: profile.landmark,
-                    label: 'Landmark',
-                    icon: Icons.place_outlined,
-                    keyboardType: TextInputType.streetAddress,
-                    validator: (_) => null,
-                    onChanged: profile.setLandmark,
-                  ),
                   const SizedBox(height: 4),
                   SizedBox(
                     height: 54,
@@ -453,10 +369,36 @@ class _TechnicianProfileViewState extends State<TechnicianProfileView> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    await context.read<TechnicianProfileProvider>().saveProfile(
-      context.read<ProfileApi>(),
-      context.read<AuthSessionProvider>(),
-    );
+    try {
+      await context.read<TechnicianProfileProvider>().saveProfile(
+        context.read<ProfileApi>(),
+        context.read<AuthSessionProvider>(),
+      );
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on AuthSessionStorageException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on FormatException {
+      if (mounted) {
+        _showMessage('The server returned an invalid profile response.');
+      }
+    }
+  }
+
+  static String? _validateName(String? value) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) return 'Full name is required';
+    if (name.length < 2) return 'Enter at least 2 characters';
+    return null;
+  }
+
+  static String? _validateMobileNumber(String? value) {
+    final mobileNumber = value?.trim() ?? '';
+    if (mobileNumber.isEmpty) return 'Mobile number is required';
+    if (!RegExp(r'^\+?[0-9\s-]{7,16}$').hasMatch(mobileNumber)) {
+      return 'Enter a valid mobile number';
+    }
+    return null;
   }
 
   void _showMessage(String message) {

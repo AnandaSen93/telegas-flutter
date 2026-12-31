@@ -119,8 +119,8 @@ class PartnerLandingView extends StatelessWidget {
             create: (_) => ReferralAffiliateNotificationsProvider(),
             child: ChangeNotifierProvider(
               create: (_) => ReferralAffiliateMenuProvider(),
-              child: Provider(
-                create: (_) => const ReferralAffiliateHomeProvider(),
+              child: ChangeNotifierProvider(
+                create: (_) => ReferralAffiliateHomeProvider(),
                 child: ChangeNotifierProvider(
                   create: (_) => ReferralAffiliateCustomersProvider(),
                   child: ChangeNotifierProvider(
@@ -143,8 +143,8 @@ class PartnerLandingView extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => ChangeNotifierProvider(
           create: (_) => EstatePartnerMenuProvider(),
-          child: Provider(
-            create: (_) => const EstatePartnerHomeProvider(),
+          child: ChangeNotifierProvider(
+            create: (_) => EstatePartnerHomeProvider(),
             child: ChangeNotifierProvider(
               create: (_) => EstatePartnerProfileProvider(),
               child: ChangeNotifierProvider(

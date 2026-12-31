@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/auth/auth_session_provider.dart';
 import '../profile/estate_partner_profile_provider.dart';
+import 'estate_partner_customers_api.dart';
+import '../units/estate_partner_estates_api.dart';
 
 class EstatePartnerAddCustomerView extends StatefulWidget {
   const EstatePartnerAddCustomerView({
@@ -9,14 +13,16 @@ class EstatePartnerAddCustomerView extends StatefulWidget {
     required this.estateName,
     required this.estateCode,
     required this.estateRegion,
-    this.customerName,
+    this.estateId,
+    this.customer,
     this.assignedUnit,
   });
 
   final String estateName;
   final String estateCode;
   final String estateRegion;
-  final String? customerName;
+  final int? estateId;
+  final EstatePartnerCustomer? customer;
   final String? assignedUnit;
 
   @override
@@ -34,38 +40,83 @@ class _EstatePartnerAddCustomerViewState
   // 4th Dec 2026 hide after team discussion
   // static const _affiliatedPartners = [
   //   'Manager - Hillcrest Estate (AFF-VSTWJ3)',
-  //   'Jenny Mensah (TG-MERIDIAN-104)',
   // ];
-  static const _units = [
-    'Estate A04',
-    'Estate B05',
-    'Estate B14',
-    'Estate C08',
-    'Estate D22',
-  ];
-  static const _countries = [
-    'Ghana',
-    'Nigeria',
-    'Kenya',
-    'United Kingdom',
-    'United States',
-  ];
-
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _alternatePhoneController = TextEditingController();
+  final _addressLine1Controller = TextEditingController();
+  final _addressLine2Controller = TextEditingController();
+  final _cityController = TextEditingController();
+  final _regionController = TextEditingController();
+  final _postalCodeController = TextEditingController();
+  final _countryController = TextEditingController();
   String? _gender;
   // 4th Dec 2026 hide after team discussion
   // String? _affiliatedPartner;
-  String? _unit;
-  String? _city;
-  String? _region;
-  String? _country = 'Ghana';
+  int? _selectedEstateId;
+  Map<int, String> _estateOptions = const {};
+  DateTime? _dateOfBirth;
+  bool _isSubmitting = false;
+  bool _isLoadingEstates = true;
+  bool _estateLoadStarted = false;
+  String? _estateLoadError;
 
-  bool get _isEditing => widget.customerName != null;
+  bool get _isEditing => widget.customer != null;
+
+  List<String> get _genderOptions {
+    final gender = _gender?.trim();
+    if (gender == null ||
+        gender.isEmpty ||
+        EstatePartnerProfileProvider.genders.contains(gender)) {
+      return EstatePartnerProfileProvider.genders;
+    }
+    return [...EstatePartnerProfileProvider.genders, gender];
+  }
 
   @override
   void initState() {
     super.initState();
-    _unit = widget.assignedUnit;
+    final customer = widget.customer;
+    _nameController.text = customer?.name ?? '';
+    _emailController.text = customer?.email ?? '';
+    _phoneController.text = customer?.phone ?? '';
+    _alternatePhoneController.text = customer?.alternatePhone ?? '';
+    _addressLine1Controller.text = customer?.addressLine1 ?? '';
+    _addressLine2Controller.text = customer?.addressLine2 ?? '';
+    _cityController.text = customer?.city ?? '';
+    _regionController.text = customer?.stateRegion ?? '';
+    _postalCodeController.text = customer?.postalCode ?? '';
+    _countryController.text = customer?.country ?? 'Ghana';
+    _gender = customer?.gender;
+    _dateOfBirth = DateTime.tryParse(customer?.dateOfBirth ?? '');
+    _selectedEstateId = customer?.estateId ?? widget.estateId;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_estateLoadStarted) return;
+    _estateLoadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadEstates();
+    });
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _alternatePhoneController.dispose();
+    _addressLine1Controller.dispose();
+    _addressLine2Controller.dispose();
+    _cityController.dispose();
+    _regionController.dispose();
+    _postalCodeController.dispose();
+    _countryController.dispose();
+    super.dispose();
   }
 
   @override
@@ -132,7 +183,7 @@ class _EstatePartnerAddCustomerViewState
                       _textField(
                         keyName: 'estate-add-customer-name',
                         label: 'Full name *',
-                        initialValue: widget.customerName ?? '',
+                        controller: _nameController,
                         validator: _requiredValidator(
                           'Enter the customer name',
                         ),
@@ -140,18 +191,21 @@ class _EstatePartnerAddCustomerViewState
                       _textField(
                         keyName: 'estate-add-customer-email',
                         label: 'Email address *',
+                        controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         validator: _validateEmail,
                       ),
                       _textField(
                         keyName: 'estate-add-customer-phone',
                         label: 'Phone number *',
+                        controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         validator: _validatePhone,
                       ),
                       _textField(
                         keyName: 'estate-add-customer-alternate-phone',
                         label: 'Alternate phone',
+                        controller: _alternatePhoneController,
                         keyboardType: TextInputType.phone,
                         validator: _optionalPhoneValidator,
                       ),
@@ -160,7 +214,7 @@ class _EstatePartnerAddCustomerViewState
                         keyName: 'estate-add-customer-gender',
                         label: 'Gender',
                         value: _gender,
-                        items: EstatePartnerProfileProvider.genders,
+                        items: _genderOptions,
                         onChanged: (value) => setState(() => _gender = value),
                       ),
                       _estateDetailsField(),
@@ -175,49 +229,62 @@ class _EstatePartnerAddCustomerViewState
                             setState(() => _affiliatedPartner = value),
                       ),
                       */
-                      _dropdown(
-                        keyName: 'estate-add-customer-unit',
-                        label: 'Assigned Estate',
-                        value: _unit,
-                        items: _units,
-                        onChanged: (value) => setState(() => _unit = value),
-                      ),
+                      _estateDropdown(),
+                      if (_estateLoadError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _estateLoadError!,
+                                  style: const TextStyle(
+                                    color: Color(0xFFB3261E),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _isLoadingEstates
+                                    ? null
+                                    : _loadEstates,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
                       _textField(
                         keyName: 'estate-add-customer-address-line-1',
                         label: 'Address line 1 *',
+                        controller: _addressLine1Controller,
                         validator: _requiredValidator('Enter address line 1'),
                       ),
                       _textField(
                         keyName: 'estate-add-customer-address-line-2',
                         label: 'Address line 2',
+                        controller: _addressLine2Controller,
                       ),
-                      _dropdown(
+                      _textField(
                         keyName: 'estate-add-customer-city',
                         label: 'City *',
-                        value: _city,
-                        items: EstatePartnerProfileProvider.cities,
-                        onChanged: (value) => setState(() => _city = value),
-                        validator: (value) =>
-                            value == null ? 'Select a city' : null,
+                        controller: _cityController,
+                        validator: _requiredValidator('Enter a city'),
                       ),
-                      _dropdown(
+                      _textField(
                         keyName: 'estate-add-customer-region',
                         label: 'State / Region',
-                        value: _region,
-                        items: EstatePartnerProfileProvider.regions,
-                        onChanged: (value) => setState(() => _region = value),
+                        controller: _regionController,
                       ),
                       _textField(
                         keyName: 'estate-add-customer-pincode',
                         label: 'Pincode *',
+                        controller: _postalCodeController,
                         validator: _requiredValidator('Enter a pincode'),
                       ),
-                      _dropdown(
+                      _textField(
                         keyName: 'estate-add-customer-country',
                         label: 'Country',
-                        value: _country,
-                        items: _countries,
-                        onChanged: (value) => setState(() => _country = value),
+                        controller: _countryController,
                       ),
                     ],
                   ),
@@ -231,7 +298,7 @@ class _EstatePartnerAddCustomerViewState
                 height: 50,
                 child: FilledButton(
                   key: const Key('estate-add-customer-submit'),
-                  onPressed: _submit,
+                  onPressed: _isSubmitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: _orange,
                     foregroundColor: Colors.white,
@@ -239,13 +306,22 @@ class _EstatePartnerAddCustomerViewState
                       borderRadius: BorderRadius.circular(13),
                     ),
                   ),
-                  child: Text(
-                    _isEditing ? 'Save Changes' : 'Add Customer',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _isEditing ? 'Save Changes' : 'Add Customer',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -258,7 +334,7 @@ class _EstatePartnerAddCustomerViewState
   Widget _textField({
     required String keyName,
     required String label,
-    String initialValue = '',
+    required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
     FormFieldValidator<String>? validator,
   }) {
@@ -266,7 +342,7 @@ class _EstatePartnerAddCustomerViewState
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         key: Key(keyName),
-        initialValue: initialValue,
+        controller: controller,
         keyboardType: keyboardType,
         textCapitalization: keyboardType == TextInputType.text
             ? TextCapitalization.words
@@ -282,6 +358,8 @@ class _EstatePartnerAddCustomerViewState
       padding: const EdgeInsets.only(bottom: 12),
       child: FormField<DateTime>(
         key: const Key('estate-add-customer-date-of-birth'),
+        initialValue: _dateOfBirth,
+        onSaved: (value) => _dateOfBirth = value,
         builder: (field) => InkWell(
           onTap: () async {
             final today = DateTime.now();
@@ -380,6 +458,84 @@ class _EstatePartnerAddCustomerViewState
     );
   }
 
+  Widget _estateDropdown() {
+    final estateOptions = Map<int, String>.of(_estateOptions);
+    final selectedEstateId = _selectedEstateId;
+    if (selectedEstateId != null &&
+        !estateOptions.containsKey(selectedEstateId)) {
+      estateOptions[selectedEstateId] = widget.estateName;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<int>(
+        key: const Key('estate-add-customer-unit'),
+        initialValue: _selectedEstateId,
+        isExpanded: true,
+        style: const TextStyle(color: _ink, fontSize: 14),
+        iconEnabledColor: _muted,
+        decoration: _decoration('Assigned Estate').copyWith(
+          hintText: _isLoadingEstates ? 'Loading estates...' : 'Select estate',
+        ),
+        items: [
+          for (final entry in estateOptions.entries)
+            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+        ],
+        onChanged: _isLoadingEstates || estateOptions.isEmpty
+            ? null
+            : (value) => setState(() => _selectedEstateId = value),
+      ),
+    );
+  }
+
+  Future<void> _loadEstates() async {
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      setState(() {
+        _estateLoadError =
+            'Your login session has expired. Please sign in again.';
+        _isLoadingEstates = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _estateLoadError = null;
+      _isLoadingEstates = true;
+    });
+    try {
+      final page = await context.read<EstatePartnerEstatesApi>().getEstates(
+        accessToken: accessToken,
+        page: 1,
+        pageSize: 20,
+      );
+      if (!mounted) return;
+      final estates = {
+        for (final estate in page.items) estate.id: estate.estateName,
+      };
+      var selectedEstateId = widget.estateId;
+      if (selectedEstateId == null) {
+        final preferredName =
+            widget.assignedUnit?.trim() ?? widget.estateName.trim();
+        for (final entry in estates.entries) {
+          if (entry.value == preferredName) {
+            selectedEstateId = entry.key;
+            break;
+          }
+        }
+      }
+      setState(() {
+        _estateOptions = estates;
+        _selectedEstateId = selectedEstateId;
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() => _estateLoadError = error.toString());
+    } finally {
+      if (mounted) setState(() => _isLoadingEstates = false);
+    }
+  }
+
   InputDecoration _decoration(String label) => InputDecoration(
     labelText: label,
     labelStyle: const TextStyle(color: _muted, fontSize: 13),
@@ -400,22 +556,96 @@ class _EstatePartnerAddCustomerViewState
     ),
   );
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_formKey.currentState?.validate() != true) {
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEditing
-                ? 'Form is valid. Customer updates are not connected to estate services yet.'
-                : 'Form is valid. Customer saving is not connected to estate services yet.',
+    final customer = widget.customer;
+    if (customer != null && customer.id == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Unable to update customer: customer ID is missing.'),
           ),
-        ),
-      );
+        );
+      return;
+    }
+
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Your login session has expired. Please sign in again.',
+            ),
+          ),
+        );
+      return;
+    }
+
+    _formKey.currentState!.save();
+    setState(() => _isSubmitting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final api = context.read<EstatePartnerCustomersApi>();
+      if (customer == null) {
+        await api.addCustomer(
+          accessToken: accessToken,
+          name: _nameController.text,
+          email: _emailController.text,
+          phone: _phoneController.text,
+          alternatePhone: _alternatePhoneController.text,
+          dateOfBirth: _dateOfBirth,
+          gender: _gender,
+          addressLine1: _addressLine1Controller.text,
+          addressLine2: _addressLine2Controller.text,
+          city: _cityController.text,
+          stateRegion: _regionController.text,
+          postalCode: _postalCodeController.text,
+          country: _countryController.text,
+          estateId: _selectedEstateId,
+        );
+      } else {
+        await api.updateCustomer(
+          accessToken: accessToken,
+          customerId: customer.id!,
+          name: _nameController.text,
+          email: _emailController.text,
+          phone: _phoneController.text,
+          alternatePhone: _alternatePhoneController.text,
+          dateOfBirth: _dateOfBirth,
+          gender: _gender,
+          status: customer.status ?? 'ACTIVE',
+          addressType: customer.addressType ?? 'RESIDENTIAL',
+          addressLine1: _addressLine1Controller.text,
+          addressLine2: _addressLine2Controller.text,
+          landmark: customer.landmark,
+          city: _cityController.text,
+          stateRegion: _regionController.text,
+          postalCode: _postalCodeController.text,
+          country: _countryController.text,
+          estateId: _selectedEstateId,
+          unitNumber: customer.unitNumber,
+          blockName: customer.blockName,
+          floor: customer.floor,
+          meterNumber: customer.meterNumber,
+          referralCode: customer.referralCode,
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   static FormFieldValidator<String> _requiredValidator(String message) =>

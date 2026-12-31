@@ -11,9 +11,13 @@ import 'package:telegas/views/initial_pages/choose_app/choose_app_provider.dart'
 import 'package:telegas/views/initial_pages/login/login_provider.dart';
 import 'package:telegas/views/initial_pages/login/login_view.dart';
 import 'package:telegas/views/technician/history/technician_history_view.dart';
+import 'package:telegas/views/technician/history/technician_history_api.dart';
+import 'package:telegas/views/technician/home/technician_home_api.dart';
+import 'package:telegas/views/technician/home/technician_home_provider.dart';
 import 'package:telegas/views/technician/home/technician_home_view.dart';
 import 'package:telegas/views/technician/jobs/technician_jobs_provider.dart';
 import 'package:telegas/views/technician/jobs/technician_jobs_view.dart';
+import 'package:telegas/views/technician/jobs/technician_orders_api.dart';
 import 'package:telegas/views/technician/menu/technician_menu_provider.dart';
 import 'package:telegas/views/technician/menu/technician_menu_view.dart';
 import 'package:telegas/views/technician/notifications/technician_notifications_provider.dart';
@@ -22,39 +26,50 @@ import 'package:telegas/views/technician/profile/technician_profile_view.dart';
 import 'package:telegas/views/technician/profile/technician_profile_provider.dart';
 import 'support/fake_api_client.dart';
 
-Widget _technicianApp() => MultiProvider(
-  providers: [
-    Provider<LoginApi>(create: (_) => LoginApi(createFakeApiClient())),
-    Provider<RegisterApi>(create: (_) => RegisterApi(createFakeApiClient())),
-    Provider<OtpVerificationApi>(
-      create: (_) => OtpVerificationApi(createFakeApiClient()),
-    ),
-    Provider<ProfileApi>(create: (_) => ProfileApi(createFakeApiClient())),
-    ChangeNotifierProvider(
-      create: (_) => AuthSessionProvider()
-        ..save(
-          const LoginData(
-            accessToken: 'test-access-token',
-            tokenType: 'bearer',
-            user: LoginUser(
-              id: 1,
-              name: 'Test User',
-              email: 'technician@example.com',
-              phone: '+233200000000',
-              userType: 'TECHNICIAN',
-              status: 'ACTIVE',
+Widget _technicianApp() {
+  final apiClient = createFakeApiClient();
+  return MultiProvider(
+    providers: [
+      Provider<LoginApi>(create: (_) => LoginApi(apiClient)),
+      Provider<RegisterApi>(create: (_) => RegisterApi(apiClient)),
+      Provider<OtpVerificationApi>(
+        create: (_) => OtpVerificationApi(apiClient),
+      ),
+      Provider<ProfileApi>(create: (_) => ProfileApi(apiClient)),
+      Provider<TechnicianHomeApi>(create: (_) => TechnicianHomeApi(apiClient)),
+      Provider<TechnicianOrdersApi>(
+        create: (_) => TechnicianOrdersApi(apiClient),
+      ),
+      Provider<TechnicianHistoryApi>(
+        create: (_) => TechnicianHistoryApi(apiClient),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => AuthSessionProvider()
+          ..save(
+            const LoginData(
+              accessToken: 'test-access-token',
+              tokenType: 'bearer',
+              user: LoginUser(
+                id: 1,
+                name: 'Test User',
+                email: 'technician@example.com',
+                phone: '+233200000000',
+                userType: 'TECHNICIAN',
+                status: 'ACTIVE',
+              ),
+              affiliateProfile: null,
             ),
-            affiliateProfile: null,
           ),
-        ),
-    ),
-    ChangeNotifierProvider(create: (_) => TechnicianMenuProvider()),
-    ChangeNotifierProvider(create: (_) => TechnicianJobsProvider()),
-    ChangeNotifierProvider(create: (_) => TechnicianProfileProvider()),
-    ChangeNotifierProvider(create: (_) => TechnicianNotificationsProvider()),
-  ],
-  child: const MaterialApp(home: TechnicianMenuView()),
-);
+      ),
+      ChangeNotifierProvider(create: (_) => TechnicianMenuProvider()),
+      ChangeNotifierProvider(create: (_) => TechnicianHomeProvider()),
+      ChangeNotifierProvider(create: (_) => TechnicianJobsProvider()),
+      ChangeNotifierProvider(create: (_) => TechnicianProfileProvider()),
+      ChangeNotifierProvider(create: (_) => TechnicianNotificationsProvider()),
+    ],
+    child: const MaterialApp(home: TechnicianMenuView()),
+  );
+}
 
 void main() {
   testWidgets('Technician tabs display jobs, history and profile', (
@@ -74,6 +89,13 @@ void main() {
     expect(find.text('Ready for the road,\nDaniel?'), findsOneWidget);
     expect(find.text('Kwame Boateng'), findsOneWidget);
     expect(find.text('Start Work'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('technician-assigned-count')),
+        matching: find.text('01'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const Key('technician-notification-count')),
       findsOneWidget,
@@ -134,24 +156,58 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(TechnicianProfileView), findsOneWidget);
     expect(find.text('Test User').first, findsOneWidget);
+    expect(find.text('Address Details'), findsNothing);
+    expect(find.byKey(const Key('technician-profile-address')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Technician can advance a job through shared statuses', (
+  testWidgets('Technician dashboard and jobs advance through statuses', (
     tester,
   ) async {
     await tester.pumpWidget(_technicianApp());
+    await tester.pumpAndSettle();
 
     await tester.ensureVisible(
       find.byKey(const Key('technician-dashboard-action')),
     );
     await tester.tap(find.byKey(const Key('technician-dashboard-action')));
     await tester.pumpAndSettle();
-    expect(find.text('End Work'), findsOneWidget);
+    expect(
+      tester
+          .element(find.byType(TechnicianMenuView))
+          .read<TechnicianHomeProvider>()
+          .nextOrder
+          ?.status
+          .name,
+      'onTheWay',
+    );
+    final homeAction = tester.widget<FilledButton>(
+      find.byKey(const Key('technician-dashboard-action')),
+    );
+    expect(((homeAction.child as Row).children.first as Text).data, 'End Work');
 
     await tester.tap(find.byKey(const Key('technician-menu-tab-1')));
     await tester.pumpAndSettle();
-    expect(find.text('On the way'), findsNWidgets(2));
+    expect(find.text('On the way'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('technician-job-tg-job-1002')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start Work'), findsOneWidget);
+    expect(
+      find.text('East Legon, Apt 4B, Accra, Greater Accra, GA-100-0001, Ghana'),
+      findsOneWidget,
+    );
+    expect(find.text('Total: GHS 110.00'), findsOneWidget);
+    expect(find.text('+233240001122'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('technician-job-advance')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .element(find.byType(TechnicianMenuView))
+          .read<TechnicianJobsProvider>()
+          .completedCount,
+      3,
+    );
+    expect(find.byKey(const Key('technician-job-tg-job-1002')), findsOneWidget);
     await tester.tap(find.byKey(const Key('technician-job-tg-job-1002')));
     await tester.pumpAndSettle();
     expect(find.text('End Work'), findsOneWidget);
@@ -197,6 +253,15 @@ void main() {
           ),
           Provider<OtpVerificationApi>(
             create: (_) => OtpVerificationApi(createFakeApiClient()),
+          ),
+          Provider<TechnicianHomeApi>(
+            create: (_) => TechnicianHomeApi(createFakeApiClient()),
+          ),
+          Provider<TechnicianOrdersApi>(
+            create: (_) => TechnicianOrdersApi(createFakeApiClient()),
+          ),
+          Provider<TechnicianHistoryApi>(
+            create: (_) => TechnicianHistoryApi(createFakeApiClient()),
           ),
           ChangeNotifierProvider(create: (_) => AuthSessionProvider()),
           ChangeNotifierProvider.value(value: chooseApp),
@@ -328,6 +393,32 @@ void main() {
     await tester.tap(find.byKey(const Key('technician-profile-save')));
     await tester.pumpAndSettle();
     expect(profile.name, 'Updated Technician');
+  });
+
+  testWidgets('Technician profile validates the visible required fields', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_technicianApp());
+    await tester.tap(find.byKey(const Key('technician-menu-tab-3')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('technician-profile-name')),
+      '',
+    );
+    await tester.enterText(
+      find.byKey(const Key('technician-profile-mobile')),
+      '',
+    );
+    await tester.ensureVisible(
+      find.byKey(const Key('technician-profile-save')),
+    );
+    await tester.tap(find.byKey(const Key('technician-profile-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full name is required'), findsOneWidget);
+    expect(find.text('Mobile number is required'), findsOneWidget);
+    expect(find.text('Address Details'), findsNothing);
   });
 
   testWidgets('Technician notifications filter and mark updates read', (

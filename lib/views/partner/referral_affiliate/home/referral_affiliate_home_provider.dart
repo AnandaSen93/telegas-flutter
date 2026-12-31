@@ -1,44 +1,81 @@
-class ReferralAffiliateHomeProvider {
-  const ReferralAffiliateHomeProvider();
+import 'package:flutter/foundation.dart';
 
-  static const totalReferrals = 268;
-  static const conversions = 198;
-  static const availableBalance = 'GH¢ 12,480.00';
-  static const pendingBalance = 'GH¢ 3,240';
-  static const referralCode = 'TG-MERIDIAN-104';
+import 'referral_affiliate_home_api.dart';
 
-  String get conversionRate =>
-      (conversions / totalReferrals * 100).toStringAsFixed(1);
+class ReferralAffiliateHomeProvider extends ChangeNotifier {
+  bool _isLoading = false;
+  bool _hasLoaded = false;
+  String? _error;
+  ReferralAffiliateHomepage? _homepage;
+  int _loadGeneration = 0;
 
-  List<ReferralAffiliateRecord> get recentReferrals => const [
-    ReferralAffiliateRecord(
-      initials: 'AF',
-      name: 'Akosua Frimpong',
-      reference: 'TG-CUS-1003',
-      status: ReferralStatus.inProgress,
-      amount: 'GH¢ 180.00',
-    ),
-    ReferralAffiliateRecord(
-      initials: 'YO',
-      name: 'Yaw Owusu',
-      reference: 'New Registration',
-      status: ReferralStatus.pending,
-    ),
-    ReferralAffiliateRecord(
-      initials: 'AK',
-      name: 'Abena Koomson',
-      reference: 'TG-CUS-1010',
-      status: ReferralStatus.inProgress,
-      amount: 'GH¢ 210.00',
-    ),
-    ReferralAffiliateRecord(
-      initials: 'KB',
-      name: 'Kwame Boateng',
-      reference: 'TG-CUS-1015',
-      status: ReferralStatus.inProgress,
-      amount: 'GH¢ 200.00',
-    ),
-  ];
+  bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
+  String? get error => _error;
+  ReferralAffiliateHomepage? get homepage => _homepage;
+
+  Future<void> loadHomepage(
+    ReferralAffiliateHomeApi api, {
+    required String? accessToken,
+    bool forceReload = false,
+  }) async {
+    if (_isLoading || (!forceReload && _hasLoaded)) return;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      _error = 'Your login session has expired. Please sign in again.';
+      notifyListeners();
+      return;
+    }
+
+    _isLoading = true;
+    _error = null;
+    final generation = ++_loadGeneration;
+    notifyListeners();
+    try {
+      _homepage = await api.getHomepage(accessToken: accessToken);
+      if (generation == _loadGeneration) _hasLoaded = true;
+    } on Exception catch (error) {
+      if (generation == _loadGeneration) _error = error.toString();
+    } finally {
+      if (generation == _loadGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  List<ReferralAffiliateRecord> get recentReferrals {
+    final customers = _homepage?.recentReferralCustomers ?? const [];
+    return customers
+        .map(
+          (customer) => ReferralAffiliateRecord(
+            initials: _initials(customer.name),
+            name: customer.name,
+            reference: customer.email,
+            status: customer.status.toUpperCase() == 'PENDING_VERIFICATION'
+                ? ReferralStatus.pending
+                : ReferralStatus.inProgress,
+            amount: customer.totalEarning > 0
+                ? 'GH¢ ${customer.totalEarning.toStringAsFixed(2)}'
+                : null,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  String get referralCode => _homepage?.referralCode ?? '';
+  int get totalReferrals => _homepage?.totalReferralCustomerCount ?? 0;
+  String get availableBalance =>
+      'GH¢ ${(_homepage?.totalEarningAmount ?? 0).toStringAsFixed(2)}';
+
+  String _initials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty);
+    if (parts.isEmpty) return '?';
+    final initials = parts.take(2).map((part) => part[0].toUpperCase()).join();
+    return initials;
+  }
 }
 
 class ReferralAffiliateRecord {

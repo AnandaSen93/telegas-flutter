@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'views/partner/estate/home/estate_partner_home_api.dart';
+import 'views/partner/estate/earnings/estate_partner_earnings_api.dart';
+import 'views/partner/referral_affiliate/customers/referral_affiliate_customers_api.dart';
+import 'views/partner/referral_affiliate/earnings/referral_affiliate_earnings_api.dart';
+import 'views/partner/referral_affiliate/home/referral_affiliate_home_api.dart';
 import 'views/shared/api/api_client.dart';
 import 'views/shared/auth/auth_session_actions.dart';
 import 'views/shared/auth/auth_session_provider.dart';
@@ -23,6 +28,11 @@ import 'views/customer/services/customer_services_provider.dart';
 import 'views/distributor/home/distributor_home_api.dart';
 import 'views/distributor/orders/distributor_orders_api.dart';
 import 'views/distributor/technicians/distributor_technicians_api.dart';
+import 'views/technician/home/technician_home_api.dart';
+import 'views/technician/history/technician_history_api.dart';
+import 'views/technician/jobs/technician_orders_api.dart';
+import 'views/partner/estate/units/estate_partner_estates_api.dart';
+import 'views/partner/estate/customers/estate_partner_customers_api.dart';
 import 'views/initial_pages/choose_app/choose_app_provider.dart';
 import 'views/initial_pages/choose_app/choose_app_view.dart';
 import 'views/initial_pages/login/login_provider.dart';
@@ -121,6 +131,42 @@ class _MyAppState extends State<MyApp> {
         ),
         Provider<DistributorHomeApi>(
           create: (context) => DistributorHomeApi(context.read<ApiClient>()),
+        ),
+        Provider<TechnicianHomeApi>(
+          create: (context) => TechnicianHomeApi(context.read<ApiClient>()),
+        ),
+        Provider<EstatePartnerHomeApi>(
+          create: (context) => EstatePartnerHomeApi(context.read<ApiClient>()),
+        ),
+        Provider<EstatePartnerEarningsApi>(
+          create: (context) =>
+              EstatePartnerEarningsApi(context.read<ApiClient>()),
+        ),
+        Provider<ReferralAffiliateHomeApi>(
+          create: (context) =>
+              ReferralAffiliateHomeApi(context.read<ApiClient>()),
+        ),
+        Provider<ReferralAffiliateCustomersApi>(
+          create: (context) =>
+              ReferralAffiliateCustomersApi(context.read<ApiClient>()),
+        ),
+        Provider<ReferralAffiliateEarningsApi>(
+          create: (context) =>
+              ReferralAffiliateEarningsApi(context.read<ApiClient>()),
+        ),
+        Provider<EstatePartnerEstatesApi>(
+          create: (context) =>
+              EstatePartnerEstatesApi(context.read<ApiClient>()),
+        ),
+        Provider<EstatePartnerCustomersApi>(
+          create: (context) =>
+              EstatePartnerCustomersApi(context.read<ApiClient>()),
+        ),
+        Provider<TechnicianOrdersApi>(
+          create: (context) => TechnicianOrdersApi(context.read<ApiClient>()),
+        ),
+        Provider<TechnicianHistoryApi>(
+          create: (context) => TechnicianHistoryApi(context.read<ApiClient>()),
         ),
         Provider<CustomerOrdersApi>(
           create: (context) => CustomerOrdersApi(context.read<ApiClient>()),

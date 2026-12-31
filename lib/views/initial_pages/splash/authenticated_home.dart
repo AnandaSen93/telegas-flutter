@@ -24,6 +24,7 @@ import '../../partner/referral_affiliate/menu/referral_affiliate_menu_view.dart'
 import '../../partner/referral_affiliate/notifications/referral_affiliate_notifications_provider.dart';
 import '../../partner/referral_affiliate/profile/referral_affiliate_profile_provider.dart';
 import '../../technician/jobs/technician_jobs_provider.dart';
+import '../../technician/home/technician_home_provider.dart';
 import '../../technician/menu/technician_menu_provider.dart';
 import '../../technician/menu/technician_menu_view.dart';
 import '../../technician/notifications/technician_notifications_provider.dart';
@@ -54,6 +55,7 @@ Widget? authenticatedHomeFor(LoginData session) {
       return MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => TechnicianMenuProvider()),
+          ChangeNotifierProvider(create: (_) => TechnicianHomeProvider()),
           ChangeNotifierProvider(create: (_) => TechnicianJobsProvider()),
           ChangeNotifierProvider(create: (_) => TechnicianProfileProvider()),
           ChangeNotifierProvider(
@@ -71,7 +73,9 @@ Widget? authenticatedHomeFor(LoginData session) {
           ChangeNotifierProvider(
             create: (_) => ReferralAffiliateMenuProvider(),
           ),
-          Provider(create: (_) => const ReferralAffiliateHomeProvider()),
+          ChangeNotifierProvider(
+            create: (_) => ReferralAffiliateHomeProvider(),
+          ),
           ChangeNotifierProvider(
             create: (_) => ReferralAffiliateCustomersProvider(),
           ),
@@ -88,7 +92,7 @@ Widget? authenticatedHomeFor(LoginData session) {
       return MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => EstatePartnerMenuProvider()),
-          Provider(create: (_) => const EstatePartnerHomeProvider()),
+          ChangeNotifierProvider(create: (_) => EstatePartnerHomeProvider()),
           ChangeNotifierProvider(create: (_) => EstatePartnerProfileProvider()),
           ChangeNotifierProvider(
             create: (_) => EstatePartnerNotificationsProvider(),

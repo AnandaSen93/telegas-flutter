@@ -88,36 +88,5 @@ JobStatus _jobStatus(String value) {
 class CustomerOrdersProvider {
   const CustomerOrdersProvider();
 
-  static const _orders = [
-    CustomerOrder(
-      id: 'TG-ORD-1001',
-      productName: '250 Gal',
-      status: JobStatus.onTheWay,
-      statusMessage: 'Driver is on the way',
-      estimatedDelivery: '18–25 min',
-    ),
-    CustomerOrder(
-      id: 'TG-ORD-1002',
-      productName: 'Water Supply',
-      status: JobStatus.accepted,
-      statusMessage: 'Your order is being prepared',
-      estimatedDelivery: 'Today',
-    ),
-    CustomerOrder(
-      id: 'TG-ORD-1003',
-      productName: 'Water Supply',
-      status: JobStatus.requested,
-      statusMessage: 'Your request has been received',
-      estimatedDelivery: 'Pending',
-    ),
-    CustomerOrder(
-      id: 'TG-ORD-0996',
-      productName: '250 Gal',
-      status: JobStatus.completed,
-      statusMessage: 'Order delivered successfully',
-      estimatedDelivery: 'Delivered',
-    ),
-  ];
-
-  List<CustomerOrder> get orders => _orders;
+  List<CustomerOrder> get orders => const [];
 }

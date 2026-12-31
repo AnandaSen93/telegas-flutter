@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -519,6 +518,33 @@ void main() {
         stateRegion: 'Greater Accra',
         postalCode: 'GA-000-0045',
         country: 'Ghana',
+      );
+      client.close();
+    });
+
+    test('profile update can omit address fields', () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'PATCH');
+        expect(request.body, isNot(contains('address_line1')));
+        expect(request.body, isNot(contains('address_type')));
+        expect(request.body, isNot(contains('postal_code')));
+        return http.Response(
+          '{"status":true,"message":"Profile updated successfully."}',
+          200,
+        );
+      });
+      final api = ProfileApi(
+        ApiClient(
+          client: client,
+          baseUri: Uri.parse('https://api.example.com'),
+        ),
+      );
+
+      await api.updateProfile(
+        accessToken: 'session-token',
+        name: 'Technician User',
+        phone: '+233240001122',
+        includeAddress: false,
       );
       client.close();
     });

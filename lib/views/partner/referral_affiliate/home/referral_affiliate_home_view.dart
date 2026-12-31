@@ -1,26 +1,57 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/auth/auth_session_provider.dart';
 import '../notifications/referral_affiliate_notifications_provider.dart';
 import '../notifications/referral_affiliate_notifications_view.dart';
 import '../referrals/referral_affiliate_referrals_view.dart';
+import 'referral_affiliate_home_api.dart';
 import 'referral_affiliate_home_provider.dart';
 import '../widgets/referral_affiliate_referral_card.dart';
 
-class ReferralAffiliateHomeView extends StatelessWidget {
+class ReferralAffiliateHomeView extends StatefulWidget {
   const ReferralAffiliateHomeView({super.key});
 
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
 
   @override
+  State<ReferralAffiliateHomeView> createState() =>
+      _ReferralAffiliateHomeViewState();
+}
+
+class _ReferralAffiliateHomeViewState extends State<ReferralAffiliateHomeView> {
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        context.read<ReferralAffiliateHomeProvider>().loadHomepage(
+          context.read<ReferralAffiliateHomeApi>(),
+          accessToken: context.read<AuthSessionProvider>().accessToken,
+          forceReload: true,
+        ),
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final provider = context.read<ReferralAffiliateHomeProvider>();
+    final provider = context.watch<ReferralAffiliateHomeProvider>();
     final unreadCount = context
         .watch<ReferralAffiliateNotificationsProvider>()
         .unreadCount;
+    final homepage = provider.homepage;
+    final userName = context.read<AuthSessionProvider>().user?.name ?? '';
 
     return SafeArea(
       child: Column(
@@ -30,6 +61,7 @@ class ReferralAffiliateHomeView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
             child: _DashboardHeader(
               date: _formattedToday(),
+              userName: userName,
               unreadCount: unreadCount,
               onNotifications: () => _openNotifications(context),
             ),
@@ -49,106 +81,119 @@ class ReferralAffiliateHomeView extends StatelessWidget {
                     'Referral Affiliate',
                     style: TextStyle(
                       fontFamily: AppTypography.headingFontFamily,
-                      color: _ink,
+                      color: ReferralAffiliateHomeView._ink,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  _BalanceCard(
-                    availableBalance:
-                        ReferralAffiliateHomeProvider.availableBalance,
-                    pendingBalance:
-                        ReferralAffiliateHomeProvider.pendingBalance,
-                    onRequestSettlement: () => _showMessage(
-                      context,
-                      'Settlement requests are not connected yet.',
+                  if (homepage == null && provider.isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(
+                          key: Key('affiliate-home-loading'),
+                        ),
+                      ),
+                    )
+                  else if (homepage == null && provider.error != null)
+                    _HomepageError(
+                      message: provider.error!,
+                      onRetry: () => _reloadHomepage(context),
+                    )
+                  else ...[
+                    _BalanceCard(
+                      availableBalance: provider.availableBalance,
+                      pendingBalance: 'GH¢ 0.00',
+                      onRequestSettlement: () => _showMessage(
+                        context,
+                        'Settlement requests are not connected yet.',
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  _ReferralStats(
-                    totalReferrals:
-                        ReferralAffiliateHomeProvider.totalReferrals,
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Your referral code',
-                          style: TextStyle(
-                            fontFamily: AppTypography.headingFontFamily,
-                            color: _ink,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
+                    const SizedBox(height: 22),
+                    _ReferralStats(totalReferrals: provider.totalReferrals),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Your referral code',
+                            style: TextStyle(
+                              fontFamily: AppTypography.headingFontFamily,
+                              color: ReferralAffiliateHomeView._ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      TextButton(
-                        key: const Key('affiliate-copy-code'),
-                        onPressed: () => _copyReferralCode(context),
-                        style: TextButton.styleFrom(
-                          foregroundColor: _ink,
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Copy',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _ReferralCodeCard(
-                    code: ReferralAffiliateHomeProvider.referralCode,
-                    onCopy: () => _copyReferralCode(context),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Recent referrals',
-                          style: TextStyle(
-                            fontFamily: AppTypography.headingFontFamily,
-                            color: _ink,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
+                        TextButton(
+                          key: const Key('affiliate-copy-code'),
+                          onPressed: provider.referralCode.isEmpty
+                              ? null
+                              : () => _copyReferralCode(context, provider),
+                          style: TextButton.styleFrom(
+                            foregroundColor: ReferralAffiliateHomeView._ink,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            'Copy',
+                            style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
-                      ),
-                      TextButton(
-                        key: const Key('affiliate-referrals-view-all'),
-                        onPressed: () => _openReferralList(
-                          context,
-                          provider.recentReferrals,
-                        ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: _ink,
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'View all',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  for (
-                    var index = 0;
-                    index < provider.recentReferrals.length;
-                    index++
-                  ) ...[
-                    ReferralAffiliateReferralCard(
-                      referral: provider.recentReferrals[index],
+                      ],
                     ),
-                    if (index != provider.recentReferrals.length - 1)
-                      const SizedBox(height: 12),
+                    const SizedBox(height: 10),
+                    _ReferralCodeCard(
+                      code: provider.referralCode,
+                      onCopy: () => _copyReferralCode(context, provider),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Recent referrals',
+                            style: TextStyle(
+                              fontFamily: AppTypography.headingFontFamily,
+                              color: ReferralAffiliateHomeView._ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          key: const Key('affiliate-referrals-view-all'),
+                          onPressed: () => _openReferralList(
+                            context,
+                            provider.recentReferrals,
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: ReferralAffiliateHomeView._ink,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            'View all',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    for (
+                      var index = 0;
+                      index < provider.recentReferrals.length;
+                      index++
+                    ) ...[
+                      ReferralAffiliateReferralCard(
+                        referral: provider.recentReferrals[index],
+                      ),
+                      if (index != provider.recentReferrals.length - 1)
+                        const SizedBox(height: 12),
+                    ],
                   ],
                 ],
               ),
@@ -199,15 +244,26 @@ class ReferralAffiliateHomeView extends StatelessWidget {
         '${months[now.month - 1]}';
   }
 
-  static Future<void> _copyReferralCode(BuildContext context) async {
-    await Clipboard.setData(
-      const ClipboardData(text: ReferralAffiliateHomeProvider.referralCode),
-    );
+  static Future<void> _copyReferralCode(
+    BuildContext context,
+    ReferralAffiliateHomeProvider provider,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: provider.referralCode));
     if (!context.mounted) {
       return;
     }
 
     _showMessage(context, 'Referral code copied.');
+  }
+
+  static void _reloadHomepage(BuildContext context) {
+    unawaited(
+      context.read<ReferralAffiliateHomeProvider>().loadHomepage(
+        context.read<ReferralAffiliateHomeApi>(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        forceReload: true,
+      ),
+    );
   }
 
   static void _openNotifications(BuildContext context) {
@@ -244,11 +300,13 @@ class ReferralAffiliateHomeView extends StatelessWidget {
 class _DashboardHeader extends StatelessWidget {
   const _DashboardHeader({
     required this.date,
+    required this.userName,
     required this.unreadCount,
     required this.onNotifications,
   });
 
   final String date;
+  final String userName;
   final int unreadCount;
   final VoidCallback onNotifications;
 
@@ -283,11 +341,13 @@ class _DashboardHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
-                'Good Morning, Jenny',
+              Text(
+                userName.trim().isEmpty
+                    ? 'Good Morning'
+                    : 'Good Morning, ${userName.trim()}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: AppTypography.headingFontFamily,
                   color: ReferralAffiliateHomeView._ink,
                   fontSize: 20,
@@ -342,6 +402,37 @@ class _DashboardHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _HomepageError extends StatelessWidget {
+  const _HomepageError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('affiliate-home-error'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE6EDF3)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF78899A)),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
     );
   }
 }

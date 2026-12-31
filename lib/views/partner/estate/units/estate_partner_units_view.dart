@@ -1,18 +1,67 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/auth/auth_session_provider.dart';
 import '../customers/estate_partner_unit_customers_view.dart';
 import '../profile/estate_partner_profile_provider.dart';
 import 'estate_partner_add_unit_view.dart';
+import 'estate_partner_estates_api.dart';
 import 'estate_partner_units_provider.dart';
 
-class EstatePartnerUnitsView extends StatelessWidget {
+class EstatePartnerUnitsView extends StatefulWidget {
   const EstatePartnerUnitsView({super.key});
 
+  @override
+  State<EstatePartnerUnitsView> createState() => _EstatePartnerUnitsViewState();
+}
+
+class _EstatePartnerUnitsViewState extends State<EstatePartnerUnitsView> {
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
   static const _orange = Color(0xFFFF5A12);
+  final _scrollController = ScrollController();
+  var _loadStarted = false;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadPage(1, forceReload: true);
+    });
+  }
+
+  void _loadPage(int page, {bool forceReload = false}) {
+    if (page != context.read<EstatePartnerUnitsProvider>().page &&
+        _scrollController.hasClients) {
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+    unawaited(
+      context.read<EstatePartnerUnitsProvider>().loadPage(
+        context.read<EstatePartnerEstatesApi>(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
+        page: page,
+        forceReload: forceReload,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +74,7 @@ class EstatePartnerUnitsView extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               key: const Key('estate-partner-units-scroll'),
+              controller: _scrollController,
               padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,7 +125,22 @@ class EstatePartnerUnitsView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  if (units.isEmpty)
+                  if (!provider.hasLoaded && provider.isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(
+                          key: Key('estate-units-loading'),
+                        ),
+                      ),
+                    )
+                  else if (!provider.hasLoaded && provider.error != null)
+                    _UnitsMessage(
+                      message: provider.error!,
+                      actionLabel: 'Try again',
+                      onRetry: () => _loadPage(1, forceReload: true),
+                    )
+                  else if (units.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 36),
                       child: Text(
@@ -95,6 +160,25 @@ class EstatePartnerUnitsView extends StatelessWidget {
                       ),
                       if (index != units.length - 1) const SizedBox(height: 10),
                     ],
+                  if (provider.hasLoaded && provider.totalPages > 1)
+                    _PaginationControls(
+                      page: provider.page,
+                      totalPages: provider.totalPages,
+                      isLoading: provider.isLoading,
+                      onPrevious: provider.canGoToPreviousPage
+                          ? () => _loadPage(provider.page - 1)
+                          : null,
+                      onNext: provider.canGoToNextPage
+                          ? () => _loadPage(provider.page + 1)
+                          : null,
+                    ),
+                  if (provider.hasLoaded && provider.error != null)
+                    _UnitsMessage(
+                      message: provider.error!,
+                      actionLabel: 'Retry',
+                      onRetry: () =>
+                          _loadPage(provider.requestedPage, forceReload: true),
+                    ),
                   const SizedBox(height: 10),
                   SizedBox(
                     height: 48,
@@ -127,13 +211,19 @@ class EstatePartnerUnitsView extends StatelessWidget {
     );
   }
 
-  static void _openAddUnit(BuildContext context) {
+  void _openAddUnit(BuildContext context) {
+    final provider = context.read<EstatePartnerUnitsProvider>();
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const EstatePartnerAddUnitView()),
+      MaterialPageRoute<void>(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: provider,
+          child: const EstatePartnerAddUnitView(),
+        ),
+      ),
     );
   }
 
-  static Future<void> _showUnitActions(
+  Future<void> _showUnitActions(
     BuildContext context,
     EstateHousingUnit unit,
   ) async {
@@ -152,14 +242,24 @@ class EstatePartnerUnitsView extends StatelessWidget {
               onTap: () =>
                   Navigator.of(sheetContext).pop(_EstateUnitCardAction.edit),
             ),
-            ListTile(
-              key: const Key('estate-unit-action-customers'),
-              leading: const Icon(Icons.people_outline, color: _orange),
-              title: const Text('Customer List'),
-              onTap: () => Navigator.of(
-                sheetContext,
-              ).pop(_EstateUnitCardAction.customerList),
-            ),
+            if (unit.customerCount == 0)
+              ListTile(
+                key: const Key('estate-unit-action-delete'),
+                leading: const Icon(Icons.delete_outline, color: _orange),
+                title: const Text('Delete Estate'),
+                onTap: () => Navigator.of(
+                  sheetContext,
+                ).pop(_EstateUnitCardAction.deleteEstate),
+              )
+            else
+              ListTile(
+                key: const Key('estate-unit-action-customers'),
+                leading: const Icon(Icons.people_outline, color: _orange),
+                title: const Text('Customer List'),
+                onTap: () => Navigator.of(
+                  sheetContext,
+                ).pop(_EstateUnitCardAction.customerList),
+              ),
           ],
         ),
       ),
@@ -167,10 +267,23 @@ class EstatePartnerUnitsView extends StatelessWidget {
     if (!context.mounted || action == null) {
       return;
     }
+    if (action == _EstateUnitCardAction.deleteEstate) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Estate deletion is not connected yet.'),
+          ),
+        );
+      return;
+    }
 
     final Widget page;
     if (action == _EstateUnitCardAction.edit) {
-      page = EstatePartnerAddUnitView(unit: unit);
+      page = ChangeNotifierProvider.value(
+        value: context.read<EstatePartnerUnitsProvider>(),
+        child: EstatePartnerAddUnitView(unit: unit),
+      );
     } else {
       final profile = context.read<EstatePartnerProfileProvider>();
       page = EstatePartnerUnitCustomersView(
@@ -184,6 +297,85 @@ class EstatePartnerUnitsView extends StatelessWidget {
     await Navigator.of(
       context,
     ).push<void>(MaterialPageRoute<void>(builder: (_) => page));
+  }
+}
+
+class _UnitsMessage extends StatelessWidget {
+  const _UnitsMessage({
+    required this.message,
+    required this.actionLabel,
+    required this.onRetry,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Column(
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF78899A), fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          TextButton(onPressed: onRetry, child: Text(actionLabel)),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaginationControls extends StatelessWidget {
+  const _PaginationControls({
+    required this.page,
+    required this.totalPages,
+    required this.isLoading,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final int page;
+  final int totalPages;
+  final bool isLoading;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            key: const Key('estate-units-previous-page'),
+            onPressed: isLoading ? null : onPrevious,
+            tooltip: 'Previous page',
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Text(
+            'Page $page of $totalPages',
+            key: const Key('estate-units-page-indicator'),
+            style: const TextStyle(
+              color: Color(0xFF78899A),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          IconButton(
+            key: const Key('estate-units-next-page'),
+            onPressed: isLoading ? null : onNext,
+            tooltip: 'Next page',
+            icon: const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -308,4 +500,4 @@ class _HousingUnitCard extends StatelessWidget {
   }
 }
 
-enum _EstateUnitCardAction { edit, customerList }
+enum _EstateUnitCardAction { edit, customerList, deleteEstate }

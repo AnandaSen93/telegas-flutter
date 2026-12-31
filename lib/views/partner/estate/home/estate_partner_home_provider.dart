@@ -1,17 +1,47 @@
-class EstatePartnerHomeProvider {
-  const EstatePartnerHomeProvider();
+import 'package:flutter/foundation.dart';
 
-  static const estateName = 'Cantonments Gardens';
-  static const estateCode = 'TG-EST-001';
-  static const estateRegion = 'Greater Accra';
-  static const housingUnits = 284;
-  static const occupiedUnits = 258;
-  static const gasConnected = 246;
-  static const activeCustomers = 238;
-  static const installedUnits = 22;
-  static const notConnectedUnits = 16;
+import 'estate_partner_home_api.dart';
 
-  double get occupancyRate => occupiedUnits / housingUnits;
+class EstatePartnerHomeProvider extends ChangeNotifier {
+  bool _isLoading = false;
+  bool _hasLoaded = false;
+  String? _error;
+  EstateManagerHomepage? _homepage;
+  int _loadGeneration = 0;
+
+  bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
+  String? get error => _error;
+  EstateManagerHomepage? get homepage => _homepage;
+
+  Future<void> loadHomepage(
+    EstatePartnerHomeApi api, {
+    required String? accessToken,
+    bool forceReload = false,
+  }) async {
+    if (_isLoading || (!forceReload && _hasLoaded)) return;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      _error = 'Your login session has expired. Please sign in again.';
+      notifyListeners();
+      return;
+    }
+
+    _isLoading = true;
+    _error = null;
+    final generation = ++_loadGeneration;
+    notifyListeners();
+    try {
+      _homepage = await api.getHomepage(accessToken: accessToken);
+      if (generation == _loadGeneration) _hasLoaded = true;
+    } on Exception catch (error) {
+      if (generation == _loadGeneration) _error = error.toString();
+    } finally {
+      if (generation == _loadGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
 
   String get dateLabel {
     final now = DateTime.now();

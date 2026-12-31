@@ -287,14 +287,14 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       isScrollControlled: true,
       backgroundColor: AppColors.navy,
       builder: (context) => _DeliveryAddressSheet(
-        initialCity: profileProvider.city ?? 'Accra',
-        initialRegion: profileProvider.region ?? 'Greater Accra',
+        initialCity: profileProvider.city ?? '',
+        initialRegion: profileProvider.region ?? '',
         initialAddressLine1: profileProvider.address.isEmpty
-            ? 'Estate B14, Cantonments Gardens'
+            ? ''
             : profileProvider.address,
         initialAddressLine2: profileProvider.addressLine2,
         initialCountry: profileProvider.country.isEmpty
-            ? 'Ghana'
+            ? ''
             : profileProvider.country,
         initialLandmark: profileProvider.landmark,
         initialPostalCode: profileProvider.postalCode,
@@ -352,9 +352,7 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
       parts.add(region);
     }
 
-    return parts.isEmpty
-        ? 'Estate B14, Cantonments Gardens, Accra'
-        : parts.join(', ');
+    return parts.join(', ');
   }
 
   Future<void> _reviewOrder(

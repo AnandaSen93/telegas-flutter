@@ -1,18 +1,52 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
 import '../../../shared/models/job_status.dart';
+import '../../shared/auth/auth_session_provider.dart';
+import '../history/technician_history_api.dart';
 import '../jobs/technician_jobs_provider.dart';
+import '../jobs/technician_orders_api.dart';
 import '../shared/technician_widgets.dart';
+import 'technician_home_api.dart';
+import 'technician_home_provider.dart';
 
-class TechnicianHomeView extends StatelessWidget {
+class TechnicianHomeView extends StatefulWidget {
   const TechnicianHomeView({super.key});
 
   @override
+  State<TechnicianHomeView> createState() => _TechnicianHomeViewState();
+}
+
+class _TechnicianHomeViewState extends State<TechnicianHomeView> {
+  var _loadStarted = false;
+  var _isUpdatingOrder = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final authSession = context.read<AuthSessionProvider>();
+      unawaited(
+        context.read<TechnicianHomeProvider>().loadHomepage(
+          context.read<TechnicianHomeApi>(),
+          accessToken: authSession.accessToken,
+          forceReload: true,
+        ),
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final provider = context.watch<TechnicianJobsProvider>();
-    final nextJob = provider.nextJob;
+    final provider = context.watch<TechnicianHomeProvider>();
+    final homepage = provider.homepage;
+    final nextOrder = provider.nextOrder;
 
     return SafeArea(
       bottom: false,
@@ -33,43 +67,63 @@ class TechnicianHomeView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _WelcomeSummary(
-                    assignedCount: provider.assignedCount,
-                    acceptedCount: provider.acceptedCount,
-                    completedCount: provider.completedCount,
-                  ),
-                  const SizedBox(height: 30),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Next job',
-                          style: TextStyle(
-                            fontFamily: AppTypography.headingFontFamily,
-                            color: TechnicianColors.ink,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.3,
-                          ),
+                  if (homepage == null && provider.isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(
+                          key: Key('technician-home-loading'),
                         ),
                       ),
-                      if (nextJob != null)
-                        Text(
-                          '01/${provider.upcomingJobs.length.toString().padLeft(2, '0')}',
-                          style: const TextStyle(
-                            color: TechnicianColors.ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                    )
+                  else if (homepage == null && provider.error != null)
+                    _HomepageError(
+                      message: provider.error!,
+                      onRetry: () => _reloadHomepage(context),
+                    )
+                  else if (homepage != null) ...[
+                    _WelcomeSummary(
+                      assignedCount: homepage.assignedPendingOrderCount,
+                      acceptedCount: homepage.acceptedOrderCount,
+                      completedCount: homepage.completedOrderCount,
+                    ),
+                    const SizedBox(height: 30),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Next job',
+                            style: TextStyle(
+                              fontFamily: AppTypography.headingFontFamily,
+                              color: TechnicianColors.ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (nextJob == null)
-                    const _NoUpcomingJobs()
-                  else
-                    _NextJobCard(job: nextJob),
-                  const SizedBox(height: 20),
+                        if (nextOrder != null)
+                          Text(
+                            '01/${provider.upcomingOrderCount.toString().padLeft(2, '0')}',
+                            style: const TextStyle(
+                              color: TechnicianColors.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (nextOrder == null)
+                      const _NoUpcomingJobs()
+                    else
+                      _NextJobCard(
+                        order: nextOrder,
+                        isUpdating: _isUpdatingOrder,
+                        onAdvance: () => _advanceOrder(context, nextOrder),
+                      ),
+                    const SizedBox(height: 20),
+                  ],
                 ],
               ),
             ),
@@ -78,6 +132,88 @@ class TechnicianHomeView extends StatelessWidget {
       ),
     );
   }
+
+  void _reloadHomepage(BuildContext context) {
+    final authSession = context.read<AuthSessionProvider>();
+    unawaited(
+      context.read<TechnicianHomeProvider>().loadHomepage(
+        context.read<TechnicianHomeApi>(),
+        accessToken: authSession.accessToken,
+        forceReload: true,
+      ),
+    );
+  }
+
+  Future<void> _advanceOrder(
+    BuildContext context,
+    TechnicianHomeOrder order,
+  ) async {
+    if (order.status == JobStatus.requested) {
+      final nextStatus = _nextStatus(order.status);
+      if (context.read<TechnicianHomeProvider>().advanceOrder(order.id)) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                '${order.orderNumber} updated to ${nextStatus.label}.',
+              ),
+            ),
+          );
+      }
+      return;
+    }
+
+    setState(() => _isUpdatingOrder = true);
+    final accessToken = context.read<AuthSessionProvider>().accessToken;
+    final jobsProvider = context.read<TechnicianJobsProvider>();
+    final ordersApi = context.read<TechnicianOrdersApi>();
+    final historyApi = context.read<TechnicianHistoryApi>();
+    final homeProvider = context.read<TechnicianHomeProvider>();
+    final homeApi = context.read<TechnicianHomeApi>();
+    final messenger = ScaffoldMessenger.of(context);
+    final nextStatus = order.status == JobStatus.accepted
+        ? JobStatus.onTheWay
+        : JobStatus.completed;
+    try {
+      await jobsProvider.updateDeliveryStatus(
+        orderId: order.id,
+        status: nextStatus,
+        ordersApi: ordersApi,
+        historyApi: historyApi,
+        accessToken: accessToken,
+      );
+      await homeProvider.loadHomepage(
+        homeApi,
+        accessToken: accessToken,
+        forceReload: true,
+      );
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              '${order.orderNumber} updated to ${nextStatus.label}.',
+            ),
+          ),
+        );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _isUpdatingOrder = false);
+    }
+  }
+
+  JobStatus _nextStatus(JobStatus status) => switch (status) {
+    JobStatus.requested => JobStatus.accepted,
+    JobStatus.accepted => JobStatus.onTheWay,
+    JobStatus.onTheWay => JobStatus.completed,
+    JobStatus.completed => JobStatus.completed,
+  };
 }
 
 class _WelcomeSummary extends StatelessWidget {
@@ -226,13 +362,18 @@ class _SummaryMetric extends StatelessWidget {
 }
 
 class _NextJobCard extends StatelessWidget {
-  const _NextJobCard({required this.job});
+  const _NextJobCard({
+    required this.order,
+    required this.onAdvance,
+    required this.isUpdating,
+  });
 
-  final TechnicianJob job;
+  final TechnicianHomeOrder order;
+  final VoidCallback onAdvance;
+  final bool isUpdating;
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<TechnicianJobsProvider>();
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
       decoration: BoxDecoration(
@@ -247,7 +388,7 @@ class _NextJobCard extends StatelessWidget {
                 radius: 24,
                 backgroundColor: TechnicianColors.background,
                 child: Text(
-                  _initials(job.customerName),
+                  _initials(order.customerName),
                   style: const TextStyle(
                     color: TechnicianColors.ink,
                     fontSize: 16,
@@ -261,7 +402,7 @@ class _NextJobCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      job.customerName,
+                      order.customerName,
                       style: const TextStyle(
                         color: TechnicianColors.ink,
                         fontSize: 14,
@@ -270,8 +411,7 @@ class _NextJobCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${job.id}  •  ${job.service}'
-                      '${job.service == 'Refill delivery' ? ' 14.5 kg' : ''}',
+                      '${order.orderNumber}  •  ${order.itemName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -306,20 +446,24 @@ class _NextJobCard extends StatelessWidget {
           const SizedBox(height: 18),
           _JobInfoRow(
             icon: Icons.map_outlined,
-            primary: job.address,
-            secondary: '${job.distance}  •  ${job.travelTime}',
+            primary: order.address.isEmpty
+                ? 'Address unavailable'
+                : order.address,
+            secondary: '—  •  —',
           ),
           const SizedBox(height: 10),
           _JobInfoRow(
             icon: Icons.access_time,
-            primary: 'Today',
-            secondary: job.schedule.split('·').last.trim(),
+            primary: _deliveryDateLabel(order.deliveryDate),
+            secondary: order.deliveryTimeSlot.isEmpty
+                ? 'Time not set'
+                : order.deliveryTimeSlot,
           ),
           const SizedBox(height: 10),
           _JobInfoRow(
             icon: Icons.assignment_outlined,
             primary: 'Delivery instructions',
-            secondary: job.instructions,
+            secondary: order.instructions,
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -327,21 +471,9 @@ class _NextJobCard extends StatelessWidget {
             height: 54,
             child: FilledButton(
               key: const Key('technician-dashboard-action'),
-              onPressed: job.status == JobStatus.completed
+              onPressed: order.status == JobStatus.completed || isUpdating
                   ? null
-                  : () {
-                      provider.advanceJob(job.id);
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${job.id} updated to '
-                              '${_nextStatus(job.status).label}.',
-                            ),
-                          ),
-                        );
-                    },
+                  : onAdvance,
               style: FilledButton.styleFrom(
                 backgroundColor: TechnicianColors.orange,
                 foregroundColor: Colors.white,
@@ -353,15 +485,26 @@ class _NextJobCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    technicianNextActionLabel(job.status),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                  if (isUpdating)
+                    const SizedBox(
+                      width: 19,
+                      height: 19,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      technicianNextActionLabel(order.status),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward, size: 19),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward, size: 19),
+                  ],
                 ],
               ),
             ),
@@ -377,13 +520,43 @@ class _NextJobCard extends StatelessWidget {
       .map((part) => part.isNotEmpty ? part[0] : '')
       .join()
       .toUpperCase();
+}
 
-  JobStatus _nextStatus(JobStatus status) => switch (status) {
-    JobStatus.requested => JobStatus.accepted,
-    JobStatus.accepted => JobStatus.onTheWay,
-    JobStatus.onTheWay => JobStatus.completed,
-    JobStatus.completed => JobStatus.completed,
-  };
+class _HomepageError extends StatelessWidget {
+  const _HomepageError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: TechnicianColors.muted, fontSize: 14),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          key: const Key('technician-home-retry'),
+          onPressed: onRetry,
+          child: const Text('Retry'),
+        ),
+      ],
+    );
+  }
+}
+
+String _deliveryDateLabel(String value) {
+  final date = DateTime.tryParse(value);
+  if (date == null) return value.isEmpty ? 'Date not set' : value;
+
+  final now = DateTime.now();
+  if (date.year == now.year && date.month == now.month && date.day == now.day) {
+    return 'Today';
+  }
+  return '${date.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.month - 1]}';
 }
 
 class _JobInfoRow extends StatelessWidget {

@@ -15,7 +15,7 @@ class ReferralAffiliateProfileProvider extends ChangeNotifier {
     'Unknown',
   ];
 
-  String _referralCode = 'TG-MERIDIAN-104';
+  String _referralCode = '';
   String get accountType => 'Referral Affiliate';
   String get referralCode => _referralCode;
 

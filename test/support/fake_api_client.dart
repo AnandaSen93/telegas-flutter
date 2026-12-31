@@ -41,6 +41,58 @@ ApiClient createFakeApiClient({
     };
   }
 
+  Map<String, Object?> fakeTechnicianOrder({
+    required int id,
+    required String orderNumber,
+    required String status,
+    required String customerName,
+    required String itemName,
+    required String address,
+    required String schedule,
+    required String instructions,
+  }) {
+    final scheduleParts = schedule.split(' · ');
+    return {
+      'id': id,
+      'order_number': orderNumber,
+      'order_type': 'REFILL',
+      'total_amount': 110,
+      'currency': 'GHS',
+      'payment_status': 'PAID',
+      'order_status': status == 'COMPLETED' ? 'COMPLETED' : 'ACCEPTED',
+      'delivery_status': status,
+      'delivery_date': scheduleParts.first,
+      'delivery_time_slot': scheduleParts.length > 1
+          ? scheduleParts.last
+          : schedule,
+      'delivery_note': instructions,
+      'item_summary': {
+        'item_name': itemName,
+        'sku': 'PRD-U5VX6F-S10L',
+        'quantity': 2,
+        'item_count': 1,
+      },
+      'created_at': '2026-12-24T04:58:46',
+      'completed_at': status == 'COMPLETED' ? '2026-12-24T06:00:00' : null,
+      'customer_notes': instructions,
+      'customer_name': customerName,
+      'customer_email': 'customer@example.com',
+      'customer_phone': '+233240001122',
+      'shipping_address': {
+        'address_type': 'COMMERCIAL',
+        'address_line1': address,
+        'address_line2': 'Apt 4B',
+        'city': 'Accra',
+        'region': 'Greater Accra',
+        'state_region': 'Greater Accra',
+        'landmark': 'Near Clock Tower',
+        'postal_code': 'GA-100-0001',
+        'country': 'Ghana',
+      },
+      'distributor': {'business_name': 'Telegas Test Distributor'},
+    };
+  }
+
   Map<String, Object?> distributorOrderLog({
     required int logId,
     required int id,
@@ -150,6 +202,97 @@ ApiClient createFakeApiClient({
     };
   }
 
+  final technicianDeliveryStatuses = <int, String>{};
+  final estateCustomers = <int, List<Map<String, Object?>>>{
+    14: [
+      {
+        'id': 901,
+        'customer_name': 'Ama Mensah',
+        'customer_email': 'ama@example.com',
+        'customer_phone': '+233260001122',
+        'alternate_phone': '+233240001122',
+        'date_of_birth': '1990-04-12',
+        'gender': 'Female',
+        'status': 'ACTIVE',
+        'address_type': 'RESIDENTIAL',
+        'address_line1': '12 Cantonments Road',
+        'address_line2': 'Flat 4',
+        'landmark': 'Near Clock Tower',
+        'city': 'Accra',
+        'state_region': 'Greater Accra',
+        'postal_code': 'GA-001',
+        'country': 'Ghana',
+        'estate_id': 14,
+        'unit_number': 'Unit 4',
+        'block_name': 'Block A',
+        'floor': '2',
+        'meter_number': 'M-901',
+        'referral_code': 'REF-A',
+      },
+    ],
+  };
+  final estateList = <Map<String, Object?>>[
+    {
+      'id': 14,
+      'estate_name': 'Estate B14',
+      'estate_code': 'EST-B14',
+      'contact_person': 'Ama Mensah',
+      'contact_phone': '+233260001122',
+      'contact_email': 'ama@example.com',
+      'address': 'Cantonments Road',
+      'city': 'Accra',
+      'region': 'Greater Accra',
+      'postal_code': 'GA-001',
+      'country': 'Ghana',
+      'customer_count': 1,
+      'status': 'OCCUPIED',
+    },
+    {
+      'id': 8,
+      'estate_name': 'Estate C08',
+      'estate_code': 'EST-C08',
+      'contact_person': 'Kwame Boateng',
+      'address': 'Independence Avenue',
+      'city': 'Accra',
+      'region': 'Greater Accra',
+      'customer_count': 1,
+      'status': 'OCCUPIED',
+    },
+    {
+      'id': 22,
+      'estate_name': 'Estate D22',
+      'estate_code': 'EST-D22',
+      'contact_person': null,
+      'address': 'Cantonments Road',
+      'city': 'Accra',
+      'region': 'Greater Accra',
+      'customer_count': 0,
+      'status': 'PENDING',
+    },
+    {
+      'id': 4,
+      'estate_name': 'Estate A04',
+      'estate_code': 'EST-A04',
+      'contact_person': null,
+      'address': 'Cantonments Road',
+      'city': 'Accra',
+      'region': 'Greater Accra',
+      'customer_count': 0,
+      'status': 'VACANT',
+    },
+    {
+      'id': 5,
+      'estate_name': 'Estate B05',
+      'estate_code': 'EST-B05',
+      'contact_person': null,
+      'address': 'Cantonments Road',
+      'city': 'Accra',
+      'region': 'Greater Accra',
+      'customer_count': 0,
+      'status': 'VACANT',
+    },
+  ];
+
   return ApiClient(
     client: MockClient((request) async {
       final path = request.url.path;
@@ -201,6 +344,344 @@ ApiClient createFakeApiClient({
       if (path == '/api/v1/app/auth/change-password') {
         return http.Response(
           '{"status":true,"message":"Password changed successfully."}',
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/estate-manager/homepage' &&
+          request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Estate manager homepage retrieved successfully.',
+            'data': {
+              'estate_manager_id': 485,
+              'total_estate_count': 3,
+              'total_customer_count': 1,
+              'total_iot_device_count': 0,
+              'latest_estate': {
+                'id': 52,
+                'estate_name': 'Sunset Heights',
+                'estate_code': 'EST-1050',
+                'city': 'Accra',
+                'region': 'Greater Accra',
+              },
+            },
+          }),
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/estate-manager/customers' &&
+          request.method == 'POST') {
+        return http.Response(
+          '{"status":true,"message":"Customer added successfully."}',
+          201,
+        );
+      }
+
+      final customerIdMatch = RegExp(
+        r'^/api/v1/app/estate-manager/customers/(\d+)$',
+      ).firstMatch(path);
+      if (customerIdMatch != null && request.method == 'PUT') {
+        final customerId = int.parse(customerIdMatch.group(1)!);
+        for (final customers in estateCustomers.values) {
+          final index = customers.indexWhere(
+            (customer) => customer['id'] == customerId,
+          );
+          if (index == -1) continue;
+          customers[index] = {
+            ...customers[index],
+            ...requestBody,
+            'customer_name': requestBody['name'],
+          };
+          return http.Response(
+            '{"status":true,"message":"Customer updated successfully."}',
+            200,
+          );
+        }
+        return http.Response(
+          '{"status":false,"message":"Customer not found."}',
+          404,
+        );
+      }
+
+      if (path == '/api/v1/app/estate-manager/customers' &&
+          request.method == 'GET') {
+        final estateId = int.parse(request.url.queryParameters['estate_id']!);
+        final page = int.parse(request.url.queryParameters['page'] ?? '1');
+        final pageSize = int.parse(
+          request.url.queryParameters['page_size'] ?? '20',
+        );
+        final customers = estateCustomers[estateId] ?? [];
+        final offset = (page - 1) * pageSize;
+        final items = customers.skip(offset).take(pageSize).toList();
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Estate customers retrieved successfully.',
+            'data': {
+              'items': items,
+              'total': customers.length,
+              'page': page,
+              'page_size': pageSize,
+              'total_pages': customers.isEmpty
+                  ? 1
+                  : (customers.length / pageSize).ceil(),
+            },
+          }),
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/estate-manager/estates' &&
+          request.method == 'GET') {
+        final items = estateList;
+        final page = int.parse(request.url.queryParameters['page'] ?? '1');
+        final pageSize = int.parse(
+          request.url.queryParameters['page_size'] ?? '20',
+        );
+        final offset = (page - 1) * pageSize;
+        final pageItems = items.skip(offset).take(pageSize).toList();
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Estates retrieved successfully.',
+            'data': {
+              'items': pageItems,
+              'total': items.length,
+              'page': page,
+              'page_size': pageSize,
+              'total_pages': (items.length / pageSize).ceil(),
+            },
+          }),
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/estate-manager/estates' &&
+          request.method == 'POST') {
+        estateList.insert(0, {
+          'id': 1000 + estateList.length,
+          ...requestBody,
+          'customer_count': 0,
+          'status': 'ACTIVE',
+        });
+        return http.Response(
+          '{"status":true,"message":"Estate added successfully."}',
+          201,
+        );
+      }
+
+      final estateIdMatch = RegExp(
+        r'^/api/v1/app/estate-manager/estates/(\d+)$',
+      ).firstMatch(path);
+      if (estateIdMatch != null && request.method == 'PATCH') {
+        final estateId = int.parse(estateIdMatch.group(1)!);
+        final estateIndex = estateList.indexWhere(
+          (estate) => estate['id'] == estateId,
+        );
+        if (estateIndex == -1) {
+          return http.Response(
+            '{"status":false,"message":"Estate not found."}',
+            404,
+          );
+        }
+        estateList[estateIndex] = {...estateList[estateIndex], ...requestBody};
+        return http.Response(
+          '{"status":true,"message":"Estate updated successfully."}',
+          200,
+        );
+      }
+
+      final deliveryStatusMatch = RegExp(
+        r'^/api/v1/app/technician/orders/(\d+)/delivery-status$',
+      ).firstMatch(path);
+      if (request.method == 'PATCH' && deliveryStatusMatch != null) {
+        final orderId = int.parse(deliveryStatusMatch.group(1)!);
+        technicianDeliveryStatuses[orderId] = requestBody['status'] as String;
+        return http.Response(
+          '{"status":true,"message":"Delivery status updated successfully."}',
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/technician/homepage' &&
+          request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Technician homepage retrieved successfully.',
+            'data': {
+              'technician_id': 26,
+              'employee_code': 'TEC-TEST-01',
+              'distributor_id': 34,
+              'assigned_pending_order_count': 1,
+              'accepted_order_count': 1,
+              'completed_order_count': 2,
+              'orders': [
+                {
+                  'id': 359,
+                  'order_number': 'TG-ORD-00359',
+                  'order_type': 'REFILL',
+                  'order_status': 'COMPLETED',
+                  'delivery_status':
+                      technicianDeliveryStatuses[359] ?? 'ACCEPTED',
+                  'delivery_date': '2026-12-28',
+                  'delivery_time_slot': '10:00 AM - 06:00 PM',
+                  'delivery_note': 'Call before arrival',
+                  'item_summary': {
+                    'item_name': 'Gas (10 L)',
+                    'quantity': 2,
+                    'item_count': 1,
+                  },
+                  'customer_name': 'Kwame Boateng',
+                  'customer_notes': 'Call before arrival',
+                  'shipping_address': {
+                    'address_line1': '15 Independence Ave',
+                    'city': 'Accra',
+                  },
+                },
+              ],
+            },
+          }),
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/technician/orders' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Technician orders retrieved successfully.',
+            'data': {
+              'items': [
+                fakeTechnicianOrder(
+                  id: 1001,
+                  orderNumber: 'TG-JOB-1001',
+                  status: technicianDeliveryStatuses[1001] ?? 'REQUESTED',
+                  customerName: 'Ama Mensah',
+                  itemName: 'Refill delivery',
+                  address: 'Unit B14, Cantonments Gardens',
+                  schedule: '2026-12-28 · 10:00 AM to 03:00 PM',
+                  instructions: 'Call on arrival',
+                ),
+                fakeTechnicianOrder(
+                  id: 1002,
+                  orderNumber: 'TG-JOB-1002',
+                  status: technicianDeliveryStatuses[1002] ?? 'ACCEPTED',
+                  customerName: 'Kwame Boateng',
+                  itemName: 'Meter inspection',
+                  address: 'East Legon',
+                  schedule: '2026-12-28 · 02:00 PM to 05:00 PM',
+                  instructions: 'Ask for the building manager',
+                ),
+                fakeTechnicianOrder(
+                  id: 1003,
+                  orderNumber: 'TG-JOB-1003',
+                  status: technicianDeliveryStatuses[1003] ?? 'ON_THE_WAY',
+                  customerName: 'Akosua Frimpong',
+                  itemName: 'Installation',
+                  address: 'Airport Residential Area',
+                  schedule: '2026-12-28 · 03:00 PM to 06:00 PM',
+                  instructions: 'Call on arrival',
+                ),
+                fakeTechnicianOrder(
+                  id: 998,
+                  orderNumber: 'TG-JOB-0998',
+                  status: 'COMPLETED',
+                  customerName: 'Kojo Antwi',
+                  itemName: 'Refill delivery',
+                  address: 'Cantonments',
+                  schedule: '2026-12-27 · 10:00 AM to 03:00 PM',
+                  instructions: 'Delivery completed',
+                ),
+                fakeTechnicianOrder(
+                  id: 996,
+                  orderNumber: 'TG-JOB-0996',
+                  status: 'COMPLETED',
+                  customerName: 'Esi Owusu',
+                  itemName: 'Meter replacement',
+                  address: 'Osu',
+                  schedule: '2026-11-29 · 10:00 AM to 03:00 PM',
+                  instructions: 'Service completed',
+                ),
+                fakeTechnicianOrder(
+                  id: 992,
+                  orderNumber: 'TG-JOB-0992',
+                  status: 'COMPLETED',
+                  customerName: 'Noah Mensah',
+                  itemName: 'Safety inspection',
+                  address: 'Labone',
+                  schedule: '2026-11-27 · 10:00 AM to 03:00 PM',
+                  instructions: 'Inspection completed',
+                ),
+              ],
+              'total': 6,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+            },
+          }),
+          200,
+        );
+      }
+
+      if (path == '/api/v1/app/technician/history' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'status': true,
+            'message': 'Technician order history retrieved successfully.',
+            'data': {
+              'items': [
+                if (technicianDeliveryStatuses[1002] == 'COMPLETED')
+                  fakeTechnicianOrder(
+                    id: 1002,
+                    orderNumber: 'TG-JOB-1002',
+                    status: 'COMPLETED',
+                    customerName: 'Kwame Boateng',
+                    itemName: 'Meter inspection',
+                    address: 'East Legon',
+                    schedule: '2026-12-28 · 02:00 PM to 05:00 PM',
+                    instructions: 'Ask for the building manager',
+                  ),
+                fakeTechnicianOrder(
+                  id: 998,
+                  orderNumber: 'TG-JOB-0998',
+                  status: 'COMPLETED',
+                  customerName: 'Kojo Antwi',
+                  itemName: 'Refill delivery',
+                  address: 'Cantonments',
+                  schedule: '2026-12-27 · 10:00 AM to 03:00 PM',
+                  instructions: 'Delivery completed',
+                ),
+                fakeTechnicianOrder(
+                  id: 996,
+                  orderNumber: 'TG-JOB-0996',
+                  status: 'COMPLETED',
+                  customerName: 'Esi Owusu',
+                  itemName: 'Meter replacement',
+                  address: 'Osu',
+                  schedule: '2026-11-29 · 10:00 AM to 03:00 PM',
+                  instructions: 'Service completed',
+                ),
+                fakeTechnicianOrder(
+                  id: 992,
+                  orderNumber: 'TG-JOB-0992',
+                  status: 'COMPLETED',
+                  customerName: 'Noah Mensah',
+                  itemName: 'Safety inspection',
+                  address: 'Labone',
+                  schedule: '2026-11-27 · 10:00 AM to 03:00 PM',
+                  instructions: 'Inspection completed',
+                ),
+              ],
+              'total': technicianDeliveryStatuses[1002] == 'COMPLETED' ? 4 : 3,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+            },
+          }),
           200,
         );
       }

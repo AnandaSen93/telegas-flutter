@@ -30,48 +30,7 @@ class AffiliateNotification {
 }
 
 class ReferralAffiliateNotificationsProvider extends ChangeNotifier {
-  final List<AffiliateNotification> _notifications = [
-    const AffiliateNotification(
-      id: 'referral-converted',
-      title: 'Referral converted',
-      message: 'A new customer joined TeleGas using your referral code.',
-      timeLabel: '2 hours ago',
-      icon: Icons.person_add_alt_1_outlined,
-      isRead: false,
-    ),
-    const AffiliateNotification(
-      id: 'commission-total',
-      title: 'Commission is total',
-      message: 'Your GH¢ 180.00 commission for Estate B14 is ready.',
-      timeLabel: 'Yesterday',
-      icon: Icons.account_balance_wallet_outlined,
-      isRead: false,
-    ),
-    const AffiliateNotification(
-      id: 'settlement-update',
-      title: 'Settlement update',
-      message: 'Your pending settlement is being reviewed.',
-      timeLabel: '2 days ago',
-      icon: Icons.receipt_long_outlined,
-      isRead: false,
-    ),
-    const AffiliateNotification(
-      id: 'referral-received',
-      title: 'New referral received',
-      message: 'Someone signed up with your affiliate referral code.',
-      timeLabel: '4 days ago',
-      icon: Icons.link_outlined,
-      isRead: true,
-    ),
-    const AffiliateNotification(
-      id: 'weekly-summary',
-      title: 'Your referral summary is ready',
-      message: 'Review your latest referrals and commission activity.',
-      timeLabel: '1 week ago',
-      icon: Icons.insights_outlined,
-      isRead: true,
-    ),
-  ];
+  final List<AffiliateNotification> _notifications = [];
 
   AffiliateNotificationFilter _filter = AffiliateNotificationFilter.all;
 

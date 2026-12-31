@@ -15,9 +15,9 @@ class EstatePartnerProfileProvider extends ChangeNotifier {
     'Unknown',
   ];
 
-  String _estateName = 'Cantonments Gardens';
-  String _estateCode = 'TG-EST-001';
-  String _estateRegion = 'Greater Accra';
+  String _estateName = '';
+  String _estateCode = '';
+  String _estateRegion = '';
   String get accountType => 'Estate Partner';
   String get estateName => _estateName;
   String get estateCode => _estateCode;

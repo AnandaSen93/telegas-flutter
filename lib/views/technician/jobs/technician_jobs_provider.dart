@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../shared/models/job_status.dart';
+import '../../shared/api/api_exception.dart';
+import '../history/technician_history_api.dart';
+import 'technician_orders_api.dart';
 
 class TechnicianJob {
   const TechnicianJob({
     required this.id,
+    required this.orderId,
     required this.customerName,
     required this.service,
     required this.status,
@@ -14,9 +18,18 @@ class TechnicianJob {
     required this.schedule,
     required this.instructions,
     required this.timeLabel,
+    this.customerEmail,
+    this.customerPhone,
+    this.orderType,
+    this.itemQuantity,
+    this.paymentStatus,
+    this.totalAmount,
+    this.currency,
+    this.distributorName,
   });
 
   final String id;
+  final int orderId;
   final String customerName;
   final String service;
   final JobStatus status;
@@ -26,9 +39,18 @@ class TechnicianJob {
   final String schedule;
   final String instructions;
   final String timeLabel;
+  final String? customerEmail;
+  final String? customerPhone;
+  final String? orderType;
+  final int? itemQuantity;
+  final String? paymentStatus;
+  final num? totalAmount;
+  final String? currency;
+  final String? distributorName;
 
   TechnicianJob copyWith({JobStatus? status}) => TechnicianJob(
     id: id,
+    orderId: orderId,
     customerName: customerName,
     service: service,
     status: status ?? this.status,
@@ -38,86 +60,178 @@ class TechnicianJob {
     schedule: schedule,
     instructions: instructions,
     timeLabel: timeLabel,
+    customerEmail: customerEmail,
+    customerPhone: customerPhone,
+    orderType: orderType,
+    itemQuantity: itemQuantity,
+    paymentStatus: paymentStatus,
+    totalAmount: totalAmount,
+    currency: currency,
+    distributorName: distributorName,
   );
 }
 
 class TechnicianJobsProvider extends ChangeNotifier {
-  final List<TechnicianJob> _jobs = [
-    const TechnicianJob(
-      id: 'TG-JOB-1001',
-      customerName: 'Ama Mensah',
-      service: 'Refill delivery',
-      status: JobStatus.requested,
-      address: 'Unit B14, Cantonments Gardens',
-      distance: '4.2 km',
-      travelTime: '12 min drive',
-      schedule: 'Today · 10:00 AM to 03:00 PM',
-      instructions: 'Call on arrival',
-      timeLabel: 'Assigned today',
-    ),
-    const TechnicianJob(
-      id: 'TG-JOB-1002',
-      customerName: 'Kwame Boateng',
-      service: 'Meter inspection',
-      status: JobStatus.accepted,
-      address: 'East Legon, Accra',
-      distance: '7.8 km',
-      travelTime: '20 min drive',
-      schedule: 'Today · 02:00 PM to 05:00 PM',
-      instructions: 'Ask for the building manager',
-      timeLabel: 'Assigned today',
-    ),
-    const TechnicianJob(
-      id: 'TG-JOB-1003',
-      customerName: 'Akosua Frimpong',
-      service: 'Installation',
-      status: JobStatus.onTheWay,
-      address: 'Airport Residential Area',
-      distance: '5.1 km',
-      travelTime: '15 min drive',
-      schedule: 'Today · 03:00 PM to 06:00 PM',
-      instructions: 'Call on arrival',
-      timeLabel: 'Assigned today',
-    ),
-    const TechnicianJob(
-      id: 'TG-JOB-0998',
-      customerName: 'Kojo Antwi',
-      service: 'Refill delivery',
-      status: JobStatus.completed,
-      address: 'Cantonments, Accra',
-      distance: '3.2 km',
-      travelTime: '10 min drive',
-      schedule: 'Yesterday',
-      instructions: 'Delivery completed',
-      timeLabel: 'Completed yesterday',
-    ),
-    const TechnicianJob(
-      id: 'TG-JOB-0996',
-      customerName: 'Esi Owusu',
-      service: 'Meter replacement',
-      status: JobStatus.completed,
-      address: 'Osu, Accra',
-      distance: '6.4 km',
-      travelTime: '18 min drive',
-      schedule: 'Nov 29',
-      instructions: 'Service completed',
-      timeLabel: 'Completed Nov 29',
-    ),
-    const TechnicianJob(
-      id: 'TG-JOB-0992',
-      customerName: 'Noah Mensah',
-      service: 'Safety inspection',
-      status: JobStatus.completed,
-      address: 'Labone, Accra',
-      distance: '2.7 km',
-      travelTime: '8 min drive',
-      schedule: 'Nov 27',
-      instructions: 'Inspection completed',
-      timeLabel: 'Completed Nov 27',
-    ),
-  ];
+  final List<TechnicianJob> _jobs = [];
+  final List<TechnicianJob> _historyJobs = [];
+  TechnicianOrdersPage? _ordersPage;
+  TechnicianOrdersPage? _historyPage;
+  bool _isLoading = false;
+  bool _hasLoaded = false;
+  String? _error;
+  bool _isHistoryLoading = false;
+  bool _hasLoadedHistory = false;
+  String? _historyError;
+  int _ordersLoadGeneration = 0;
+  int _historyLoadGeneration = 0;
 
   List<TechnicianJob> get jobs => List.unmodifiable(_jobs);
+  List<TechnicianJob> get historyJobs => List.unmodifiable(_historyJobs);
+  TechnicianOrdersPage? get ordersPage => _ordersPage;
+  TechnicianOrdersPage? get historyPage => _historyPage;
+  bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
+  String? get error => _error;
+  bool get isHistoryLoading => _isHistoryLoading;
+  bool get hasLoadedHistory => _hasLoadedHistory;
+  String? get historyError => _historyError;
+
+  Future<void> loadOrders(
+    TechnicianOrdersApi api, {
+    required String? accessToken,
+    bool forceReload = false,
+  }) async {
+    if (_isLoading || (!forceReload && _hasLoaded)) return;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      _error = 'Your login session has expired. Please sign in again.';
+      notifyListeners();
+      return;
+    }
+
+    _isLoading = true;
+    _error = null;
+    final generation = ++_ordersLoadGeneration;
+    notifyListeners();
+    try {
+      final page = await api.getOrders(accessToken: accessToken);
+      if (generation == _ordersLoadGeneration) {
+        _ordersPage = page;
+        _jobs
+          ..clear()
+          ..addAll(page.items.map(_toJob));
+        _hasLoaded = true;
+      }
+    } on Exception catch (error) {
+      if (generation == _ordersLoadGeneration) _error = error.toString();
+    } finally {
+      if (generation == _ordersLoadGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadHistory(
+    TechnicianHistoryApi api, {
+    required String? accessToken,
+    bool forceReload = false,
+  }) async {
+    if (_isHistoryLoading || (!forceReload && _hasLoadedHistory)) return;
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      _historyError = 'Your login session has expired. Please sign in again.';
+      notifyListeners();
+      return;
+    }
+
+    _isHistoryLoading = true;
+    _historyError = null;
+    final generation = ++_historyLoadGeneration;
+    notifyListeners();
+    try {
+      final page = await api.getHistory(accessToken: accessToken);
+      if (generation == _historyLoadGeneration) {
+        _historyPage = page;
+        _historyJobs
+          ..clear()
+          ..addAll(page.items.map(_toJob));
+        _hasLoadedHistory = true;
+      }
+    } on Exception catch (error) {
+      if (generation == _historyLoadGeneration) {
+        _historyError = error.toString();
+      }
+    } finally {
+      if (generation == _historyLoadGeneration) {
+        _isHistoryLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> updateDeliveryStatus({
+    required int orderId,
+    required JobStatus status,
+    required TechnicianOrdersApi ordersApi,
+    required TechnicianHistoryApi historyApi,
+    required String? accessToken,
+  }) async {
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      throw const ApiException(
+        message: 'Your login session has expired. Please sign in again.',
+      );
+    }
+    await ordersApi.updateDeliveryStatus(
+      orderId: orderId,
+      status: status,
+      accessToken: accessToken,
+    );
+    await loadOrders(ordersApi, accessToken: accessToken, forceReload: true);
+    if (status == JobStatus.completed) {
+      await loadHistory(
+        historyApi,
+        accessToken: accessToken,
+        forceReload: true,
+      );
+    }
+  }
+
+  TechnicianJob _toJob(TechnicianOrder order) {
+    final deliveryNote = order.deliveryNote?.trim() ?? '';
+    final customerNotes = order.customerNotes?.trim() ?? '';
+    final deliveryDate = _formatOrderDate(order.deliveryDate);
+    final deliveryTimeSlot = order.deliveryTimeSlot ?? '';
+    return TechnicianJob(
+      id: order.orderNumber,
+      orderId: order.id,
+      customerName: order.customerName,
+      service: order.itemSummary.itemName,
+      status: order.jobStatus,
+      address: order.shippingAddress?.formattedAddress ?? '',
+      distance: '',
+      travelTime: '',
+      schedule: [
+        deliveryDate,
+        deliveryTimeSlot,
+      ].where((value) => value.isNotEmpty).join(' · '),
+      instructions: deliveryNote.isNotEmpty
+          ? deliveryNote
+          : customerNotes.isNotEmpty
+          ? customerNotes
+          : '',
+      timeLabel: _formatOrderDate(
+        order.completedAt ?? order.deliveryDate ?? order.createdAt,
+      ),
+      customerEmail: order.customerEmail,
+      customerPhone: order.customerPhone,
+      orderType: order.orderType,
+      itemQuantity: order.itemSummary.quantity,
+      paymentStatus: order.paymentStatus,
+      totalAmount: order.totalAmount,
+      currency: order.currency,
+      distributorName: order.distributorName,
+    );
+  }
+
   List<TechnicianJob> get activeJobs => _jobs
       .where(
         (job) =>
@@ -127,8 +241,7 @@ class TechnicianJobsProvider extends ChangeNotifier {
       .toList();
   List<TechnicianJob> get assignedJobs =>
       _jobs.where((job) => job.status != JobStatus.completed).toList();
-  List<TechnicianJob> get completedJobs =>
-      _jobs.where((job) => job.status == JobStatus.completed).toList();
+  List<TechnicianJob> get completedJobs => List.unmodifiable(_historyJobs);
   List<TechnicianJob> get upcomingJobs => _jobs
       .where(
         (job) =>
@@ -139,7 +252,8 @@ class TechnicianJobsProvider extends ChangeNotifier {
   int get assignedCount => assignedJobs.length;
   int get acceptedCount =>
       _jobs.where((job) => job.status == JobStatus.accepted).length;
-  int get completedCount => completedJobs.length;
+  int get completedCount =>
+      _jobs.where((job) => job.status == JobStatus.completed).length;
 
   TechnicianJob? get nextJob {
     for (final job in _jobs) {
@@ -153,6 +267,7 @@ class TechnicianJobsProvider extends ChangeNotifier {
         return job;
       }
     }
+
     return null;
   }
 
@@ -191,4 +306,25 @@ class TechnicianJobsProvider extends ChangeNotifier {
     notifyListeners();
     return true;
   }
+}
+
+String _formatOrderDate(String? value) {
+  if (value == null || value.isEmpty) return '';
+  final date = DateTime.tryParse(value);
+  if (date == null) return value;
+  final month = const [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][date.month - 1];
+  return '${date.day} $month ${date.year}';
 }

@@ -1,16 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/api/api_exception.dart';
+import '../../../shared/auth/auth_session_provider.dart';
 import 'referral_affiliate_add_customer_sheet.dart';
+import 'referral_affiliate_customers_api.dart';
 import 'referral_affiliate_customers_provider.dart';
 
-class ReferralAffiliateCustomersView extends StatelessWidget {
+class ReferralAffiliateCustomersView extends StatefulWidget {
   const ReferralAffiliateCustomersView({super.key});
 
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
   static const _blue = Color(0xFF0690D1);
+
+  @override
+  State<ReferralAffiliateCustomersView> createState() =>
+      _ReferralAffiliateCustomersViewState();
+}
+
+class _ReferralAffiliateCustomersViewState
+    extends State<ReferralAffiliateCustomersView> {
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadPage(context, 1);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +52,7 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
               'Customers',
               style: TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
-                color: _ink,
+                color: ReferralAffiliateCustomersView._ink,
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
               ),
@@ -51,7 +76,10 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 decoration: const InputDecoration(
                   hintText: 'Search customers...',
-                  hintStyle: TextStyle(color: _muted, fontSize: 14),
+                  hintStyle: TextStyle(
+                    color: ReferralAffiliateCustomersView._muted,
+                    fontSize: 14,
+                  ),
                   prefixIcon: Icon(
                     Icons.search,
                     color: Color(0xFF78899A),
@@ -63,13 +91,45 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            if (customers.isEmpty)
+            if (provider.isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 30),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    key: Key('affiliate-customers-loading'),
+                  ),
+                ),
+              )
+            else if (provider.error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 30),
+                child: Column(
+                  children: [
+                    Text(
+                      provider.error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: ReferralAffiliateCustomersView._muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => _loadPage(context, provider.page),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              )
+            else if (customers.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 30),
                 child: Text(
                   'No customers match your search.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, fontSize: 14),
+                  style: TextStyle(
+                    color: ReferralAffiliateCustomersView._muted,
+                    fontSize: 14,
+                  ),
                 ),
               )
             else
@@ -84,6 +144,37 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
                 ),
                 if (index != customers.length - 1) const SizedBox(height: 10),
               ],
+            if (!provider.isLoading && provider.error == null) ...[
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    key: const Key('affiliate-customers-prev'),
+                    tooltip: 'Previous page',
+                    onPressed: provider.hasPreviousPage
+                        ? () => _loadPage(context, provider.page - 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Text(
+                    'Page ${provider.page} of ${provider.totalPages}',
+                    style: const TextStyle(
+                      color: ReferralAffiliateCustomersView._muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('affiliate-customers-next'),
+                    tooltip: 'Next page',
+                    onPressed: provider.hasNextPage
+                        ? () => _loadPage(context, provider.page + 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             SizedBox(
               height: 54,
@@ -91,7 +182,7 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
                 key: const Key('affiliate-add-customer'),
                 onPressed: () => _openCustomerSheet(context, provider),
                 style: FilledButton.styleFrom(
-                  backgroundColor: _blue,
+                  backgroundColor: ReferralAffiliateCustomersView._blue,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -106,6 +197,16 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  static void _loadPage(BuildContext context, int page) {
+    unawaited(
+      context.read<ReferralAffiliateCustomersProvider>().loadPage(
+        context.read<ReferralAffiliateCustomersApi>(),
+        context.read<AuthSessionProvider>().accessToken,
+        page,
       ),
     );
   }
@@ -134,8 +235,41 @@ class ReferralAffiliateCustomersView extends StatelessWidget {
     }
 
     if (customer == null) {
-      provider.addCustomer(submittedCustomer);
-      _showMessage(context, 'Customer added for verification.');
+      try {
+        await context.read<ReferralAffiliateCustomersApi>().addCustomer(
+          accessToken: context.read<AuthSessionProvider>().accessToken ?? '',
+          name: submittedCustomer.name,
+          email: submittedCustomer.email ?? '',
+          phone: submittedCustomer.phoneNumber ?? '',
+          addressLine1: submittedCustomer.addressLine1 ?? '',
+          addressLine2: submittedCustomer.addressLine2,
+          city: submittedCustomer.city ?? '',
+          country: submittedCustomer.country ?? '',
+          dateOfBirth: submittedCustomer.dateOfBirth == null
+              ? null
+              : '${submittedCustomer.dateOfBirth!.year.toString().padLeft(4, '0')}-'
+                    '${submittedCustomer.dateOfBirth!.month.toString().padLeft(2, '0')}-'
+                    '${submittedCustomer.dateOfBirth!.day.toString().padLeft(2, '0')}',
+          gender: submittedCustomer.gender,
+          postalCode: submittedCustomer.pincode ?? '',
+          state: submittedCustomer.state,
+        );
+        if (!context.mounted) return;
+        await provider.reload(
+          context.read<ReferralAffiliateCustomersApi>(),
+          context.read<AuthSessionProvider>().accessToken,
+        );
+        if (!context.mounted) return;
+        _showMessage(context, 'Customer added for verification.');
+      } catch (error) {
+        if (!context.mounted) return;
+        _showMessage(
+          context,
+          error is ApiException
+              ? error.message
+              : 'Unable to add customer. Please try again.',
+        );
+      }
     } else {
       provider.updateCustomer(submittedCustomer);
       _showMessage(context, 'Customer details updated.');

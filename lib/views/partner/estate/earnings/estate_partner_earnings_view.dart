@@ -1,14 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/theme/app_design.dart';
+import '../../../shared/auth/auth_session_provider.dart';
+import 'estate_partner_earnings_api.dart';
 import 'estate_partner_earnings_provider.dart';
 
-class EstatePartnerEarningsView extends StatelessWidget {
+class EstatePartnerEarningsView extends StatefulWidget {
   const EstatePartnerEarningsView({super.key});
 
   static const _ink = Color(0xFF1F3448);
   static const _muted = Color(0xFF78899A);
+
+  @override
+  State<EstatePartnerEarningsView> createState() =>
+      _EstatePartnerEarningsViewState();
+}
+
+class _EstatePartnerEarningsViewState extends State<EstatePartnerEarningsView> {
+  var _loadStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _reload(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +49,7 @@ class EstatePartnerEarningsView extends StatelessWidget {
               'Earnings',
               style: TextStyle(
                 fontFamily: AppTypography.headingFontFamily,
-                color: _ink,
+                color: EstatePartnerEarningsView._ink,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
               ),
@@ -34,22 +57,25 @@ class EstatePartnerEarningsView extends StatelessWidget {
             const SizedBox(height: 8),
             const Text(
               'Review your commissions and offline settlement history.',
-              style: TextStyle(color: _muted, fontSize: 15),
+              style: TextStyle(
+                color: EstatePartnerEarningsView._muted,
+                fontSize: 15,
+              ),
             ),
             const SizedBox(height: 14),
-            const Row(
+            Row(
               children: [
                 Expanded(
                   child: _SummaryCard(
                     label: 'Total commission',
-                    amount: 'GH¢ 180.00',
+                    amount: provider.totalCommission,
                   ),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _SummaryCard(
                     label: 'Pending settlement',
-                    amount: 'GH¢ 3,240.00',
+                    amount: provider.pendingSettlement,
                   ),
                 ),
               ],
@@ -93,8 +119,15 @@ class EstatePartnerEarningsView extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Search reference, customer or status',
-                  hintStyle: const TextStyle(color: _muted, fontSize: 12),
-                  prefixIcon: const Icon(Icons.search, color: _muted, size: 21),
+                  hintStyle: const TextStyle(
+                    color: EstatePartnerEarningsView._muted,
+                    fontSize: 12,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: EstatePartnerEarningsView._muted,
+                    size: 21,
+                  ),
                   prefixIconConstraints: const BoxConstraints(
                     minWidth: 42,
                     minHeight: 48,
@@ -111,13 +144,45 @@ class EstatePartnerEarningsView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            if (earnings.isEmpty)
+            if (provider.isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    key: Key('estate-earnings-loading'),
+                  ),
+                ),
+              )
+            else if (provider.error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  children: [
+                    Text(
+                      provider.error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: EstatePartnerEarningsView._muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => _reload(context),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              )
+            else if (earnings.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Text(
                   'No earnings match your search.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, fontSize: 14),
+                  style: TextStyle(
+                    color: EstatePartnerEarningsView._muted,
+                    fontSize: 14,
+                  ),
                 ),
               )
             else
@@ -136,6 +201,15 @@ class EstatePartnerEarningsView extends StatelessWidget {
               ],
           ],
         ),
+      ),
+    );
+  }
+
+  static void _reload(BuildContext context) {
+    unawaited(
+      context.read<EstatePartnerEarningsProvider>().loadEarnings(
+        context.read<EstatePartnerEarningsApi>(),
+        accessToken: context.read<AuthSessionProvider>().accessToken,
       ),
     );
   }

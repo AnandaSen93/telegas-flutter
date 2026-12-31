@@ -3,13 +3,19 @@ import 'package:flutter/material.dart';
 class EstatePartnerUnitCustomerCard extends StatelessWidget {
   const EstatePartnerUnitCustomerCard({
     super.key,
+    this.customerId,
     required this.customerName,
+    this.email,
+    this.phone,
     required this.unitNumber,
     required this.status,
     required this.onTap,
   });
 
+  final String? customerId;
   final String customerName;
+  final String? email;
+  final String? phone;
   final String unitNumber;
   final String status;
   final VoidCallback onTap;
@@ -19,6 +25,10 @@ class EstatePartnerUnitCustomerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final unitKey = unitNumber.replaceAll(' ', '-').toLowerCase();
+    final cardKey = customerId == null
+        ? unitKey
+        : '$unitKey-${customerId!.replaceAll(' ', '-').toLowerCase()}';
     final initials = customerName
         .split(' ')
         .where((part) => part.isNotEmpty)
@@ -30,9 +40,7 @@ class EstatePartnerUnitCustomerCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        key: Key(
-          'estate-unit-customer-card-${unitNumber.replaceAll(' ', '-').toLowerCase()}',
-        ),
+        key: Key('estate-unit-customer-card-$cardKey'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
@@ -72,7 +80,13 @@ class EstatePartnerUnitCustomerCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Resident · $unitNumber',
+                      [
+                        'Resident · $unitNumber',
+                        if (phone?.trim().isNotEmpty ?? false) phone!.trim(),
+                        if (email?.trim().isNotEmpty ?? false) email!.trim(),
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Color(0xFF78899A),
                         fontSize: 12,
