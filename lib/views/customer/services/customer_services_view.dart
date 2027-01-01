@@ -282,7 +282,7 @@ class _CustomerServicesViewState extends State<CustomerServicesView> {
     BuildContext context,
     CustomerProfileProvider profileProvider,
   ) async {
-    final address = await showModalBottomSheet<_DeliveryAddress>(
+    final address = await showAppBottomSheet<_DeliveryAddress>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.navy,
@@ -553,8 +553,7 @@ class _RefillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = package.product;
-    final unitPrice =
-        product.unitPrice + (selectedVariant?.effectivePrice ?? 0);
+    final unitPrice = selectedVariant?.effectivePrice ?? product.unitPrice;
     final total = unitPrice * quantity;
 
     return Container(

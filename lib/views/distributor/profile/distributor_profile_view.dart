@@ -240,7 +240,7 @@ class _DistributorProfileViewState extends State<DistributorProfileView> {
   }
 
   Future<void> _showImageSourceOptions() async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showAppBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.white,
       builder: (context) => SafeArea(

@@ -68,7 +68,7 @@ class TechnicianProfileOptionsView extends StatelessWidget {
   }
 
   Future<void> _showSettings(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       showDragHandle: true,

@@ -35,10 +35,10 @@ class TechnicianOrdersApi {
     required String accessToken,
   }) async {
     final apiStatus = switch (status) {
+      JobStatus.accepted => 'ACCEPTED',
       JobStatus.onTheWay => 'ON_THE_WAY',
       JobStatus.completed => 'COMPLETED',
-      JobStatus.requested ||
-      JobStatus.accepted => throw ArgumentError.value(status, 'status'),
+      JobStatus.requested => throw ArgumentError.value(status, 'status'),
     };
     final response = await _client.patch(
       ApiEndpoints.technicianOrderDeliveryStatus(orderId),

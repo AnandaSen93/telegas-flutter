@@ -10,6 +10,5 @@ class ApiException implements Exception {
   final Object? responseBody;
 
   @override
-  String toString() =>
-      statusCode == null ? message : 'API error ($statusCode): $message';
+  String toString() => message;
 }

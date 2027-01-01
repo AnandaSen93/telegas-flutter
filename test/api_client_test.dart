@@ -624,11 +624,13 @@ void main() {
       await expectLater(
         apiClient.get('/protected'),
         throwsA(
-          isA<ApiException>().having(
-            (error) => error.statusCode,
-            'statusCode',
-            401,
-          ),
+          isA<ApiException>()
+              .having((error) => error.statusCode, 'statusCode', 401)
+              .having(
+                (error) => error.toString(),
+                'display message',
+                'Authentication required',
+              ),
         ),
       );
       client.close();

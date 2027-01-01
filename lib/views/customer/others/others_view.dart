@@ -70,7 +70,7 @@ class OthersView extends StatelessWidget {
   }
 
   static Future<void> showAccountSettings(BuildContext context) async {
-    final action = await showModalBottomSheet<_SettingsAction>(
+    final action = await showAppBottomSheet<_SettingsAction>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.navy,
@@ -138,7 +138,7 @@ class OthersView extends StatelessWidget {
     }
 
     if (action == _SettingsAction.changePassword) {
-      final message = await showModalBottomSheet<String>(
+      final message = await showAppBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: AppColors.navy,

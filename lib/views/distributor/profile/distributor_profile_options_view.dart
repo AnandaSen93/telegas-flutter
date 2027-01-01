@@ -77,7 +77,7 @@ class DistributorProfileOptionsView extends StatelessWidget {
   }
 
   Future<void> _showSettings(BuildContext context) async {
-    final action = await showModalBottomSheet<_SettingsAction>(
+    final action = await showAppBottomSheet<_SettingsAction>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -136,7 +136,7 @@ class DistributorProfileOptionsView extends StatelessWidget {
     }
 
     if (action == _SettingsAction.changePassword) {
-      final message = await showModalBottomSheet<String>(
+      final message = await showAppBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,

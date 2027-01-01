@@ -20,17 +20,16 @@ class TechnicianHomeProvider extends ChangeNotifier {
           .length;
 
   TechnicianHomeOrder? get nextOrder {
+    final orders = upcomingOrders;
+    if (orders.isEmpty) return null;
+    return orders.first;
+  }
+
+  List<TechnicianHomeOrder> get upcomingOrders {
     final orders = _homepage?.orders ?? const <TechnicianHomeOrder>[];
-    for (final order in orders) {
-      if (order.status == JobStatus.accepted ||
-          order.status == JobStatus.onTheWay) {
-        return order;
-      }
-    }
-    for (final order in orders) {
-      if (order.status == JobStatus.requested) return order;
-    }
-    return null;
+    return orders
+        .where((order) => order.status != JobStatus.completed)
+        .toList(growable: false);
   }
 
   Future<void> loadHomepage(

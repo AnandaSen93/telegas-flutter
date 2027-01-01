@@ -314,17 +314,11 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const CircleAvatar(
+        AppProfileAvatar(
+          name: userName,
           radius: 27,
-          backgroundColor: Color(0xFFE2ECF6),
-          child: Text(
-            'JM',
-            style: TextStyle(
-              color: Color(0xFF53728D),
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          backgroundColor: const Color(0xFFE2ECF6),
+          foregroundColor: const Color(0xFF53728D),
         ),
         const SizedBox(width: 11),
         Expanded(

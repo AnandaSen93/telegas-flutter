@@ -71,6 +71,15 @@ void main() {
                   'phone': '5689789545',
                   'status': 'PENDING_VERIFICATION',
                   'created_at': '2026-12-30T06:56:32',
+                  'alternate_phone': '+233241234568',
+                  'date_of_birth': '1992-05-14',
+                  'gender': 'Female',
+                  'address_line1': '15 Liberation Rd',
+                  'address_line2': 'Apt 4B',
+                  'city': 'Accra',
+                  'state': 'Greater Accra',
+                  'postal_code': '00233',
+                  'country': 'Ghana',
                   'referral': {
                     'affiliate_code': 'AFF-RHQ5UB',
                     'referral_status': 'ATTRIBUTED',
@@ -105,6 +114,42 @@ void main() {
       expect(page.totalPages, 1);
       expect(page.items.single.name, 'Test customer 3');
       expect(page.items.single.email, 'test.cus.example@mail.com');
+      expect(page.items.single.alternatePhone, '+233241234568');
+      expect(page.items.single.dateOfBirth, DateTime(1992, 5, 14));
+      expect(page.items.single.gender, 'Female');
+      expect(page.items.single.addressLine1, '15 Liberation Rd');
+      expect(page.items.single.addressLine2, 'Apt 4B');
+      expect(page.items.single.city, 'Accra');
+      expect(page.items.single.state, 'Greater Accra');
+      expect(page.items.single.postalCode, '00233');
+      expect(page.items.single.country, 'Ghana');
     },
   );
+
+  test('affiliate customer detail parses default addresses array', () async {
+    final item = AffiliateCustomerItem.fromJson({
+      'id': 1190,
+      'name': 'Test customer 2',
+      'email': 'test.cus.2@mail.com',
+      'phone': '0980987896',
+      'status': 'ACTIVE',
+      'addresses': [
+        {
+          'address_line1': 'tetst',
+          'address_line2': null,
+          'city': 'test',
+          'state_region': 'Greater Accra',
+          'postal_code': '90887',
+          'country': 'Ghana',
+          'is_default': true,
+        },
+      ],
+    });
+
+    expect(item.addressLine1, 'tetst');
+    expect(item.city, 'test');
+    expect(item.state, 'Greater Accra');
+    expect(item.postalCode, '90887');
+    expect(item.country, 'Ghana');
+  });
 }

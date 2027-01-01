@@ -19,7 +19,8 @@ class DistributorHomeProvider extends ChangeNotifier {
     required String? accessToken,
     bool forceReload = false,
   }) async {
-    if (_isLoading || (!forceReload && _hasLoaded)) return;
+    if (_isLoading && !forceReload) return;
+    if (!forceReload && _hasLoaded) return;
     if (accessToken == null || accessToken.trim().isEmpty) {
       _error = 'Your login session has expired. Please sign in again.';
       notifyListeners();

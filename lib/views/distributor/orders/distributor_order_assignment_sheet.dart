@@ -25,23 +25,37 @@ Future<void> showDistributorOrderAssignmentSheet(
   String? deliveryTimeSlot,
 }) {
   final techniciansProvider = context.read<DistributorTechniciansProvider>();
-  return showModalBottomSheet<void>(
+  final ordersProvider = context.read<DistributorOrdersProvider>();
+  final homeProvider = context.read<DistributorHomeProvider>();
+  return showAppBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => FractionallySizedBox(
-      heightFactor: 0.8,
-      child: ChangeNotifierProvider.value(
-        value: techniciansProvider,
-        child: DistributorOrderAssignmentSheet(
-          orderId: orderId,
-          apiOrderId: apiOrderId,
-          customerName: customerName,
-          orderSummary: orderSummary,
-          status: status,
-          order: order,
-          deliveryDate: deliveryDate,
-          deliveryTimeSlot: deliveryTimeSlot,
+    builder: (_) => ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            heightFactor: 0.8,
+            child: MultiProvider(
+              providers: [
+                ChangeNotifierProvider.value(value: techniciansProvider),
+                ChangeNotifierProvider.value(value: ordersProvider),
+                ChangeNotifierProvider.value(value: homeProvider),
+              ],
+              child: DistributorOrderAssignmentSheet(
+                orderId: orderId,
+                apiOrderId: apiOrderId,
+                customerName: customerName,
+                orderSummary: orderSummary,
+                status: status,
+                order: order,
+                deliveryDate: deliveryDate,
+                deliveryTimeSlot: deliveryTimeSlot,
+              ),
+            ),
+          ),
         ),
       ),
     ),

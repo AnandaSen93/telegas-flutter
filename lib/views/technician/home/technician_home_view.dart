@@ -23,6 +23,13 @@ class TechnicianHomeView extends StatefulWidget {
 class _TechnicianHomeViewState extends State<TechnicianHomeView> {
   var _loadStarted = false;
   var _isUpdatingOrder = false;
+  final PageController _nextJobController = PageController();
+
+  @override
+  void dispose() {
+    _nextJobController.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -46,7 +53,7 @@ class _TechnicianHomeViewState extends State<TechnicianHomeView> {
   Widget build(BuildContext context) {
     final provider = context.watch<TechnicianHomeProvider>();
     final homepage = provider.homepage;
-    final nextOrder = provider.nextOrder;
+    final upcomingOrders = provider.upcomingOrders;
 
     return SafeArea(
       bottom: false,
@@ -102,9 +109,9 @@ class _TechnicianHomeViewState extends State<TechnicianHomeView> {
                             ),
                           ),
                         ),
-                        if (nextOrder != null)
+                        if (upcomingOrders.isNotEmpty)
                           Text(
-                            '01/${provider.upcomingOrderCount.toString().padLeft(2, '0')}',
+                           '01/${provider.upcomingOrderCount.toString().padLeft(2, '0')}',
                             style: const TextStyle(
                               color: TechnicianColors.ink,
                               fontSize: 12,
@@ -114,13 +121,30 @@ class _TechnicianHomeViewState extends State<TechnicianHomeView> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    if (nextOrder == null)
+                    if (upcomingOrders.isEmpty)
                       const _NoUpcomingJobs()
                     else
-                      _NextJobCard(
-                        order: nextOrder,
-                        isUpdating: _isUpdatingOrder,
-                        onAdvance: () => _advanceOrder(context, nextOrder),
+                      SizedBox(
+                        height: 390,
+                        child: PageView.builder(
+                          controller: _nextJobController,
+                          itemCount: upcomingOrders.length,
+                          itemBuilder: (context, index) {
+                            final order = upcomingOrders[index];
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                right: index == upcomingOrders.length - 1
+                                    ? 0
+                                    : 12,
+                              ),
+                              child: _NextJobCard(
+                                order: order,
+                                isUpdating: _isUpdatingOrder,
+                                onAdvance: () => _advanceOrder(context, order),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     const SizedBox(height: 20),
                   ],
@@ -148,22 +172,6 @@ class _TechnicianHomeViewState extends State<TechnicianHomeView> {
     BuildContext context,
     TechnicianHomeOrder order,
   ) async {
-    if (order.status == JobStatus.requested) {
-      final nextStatus = _nextStatus(order.status);
-      if (context.read<TechnicianHomeProvider>().advanceOrder(order.id)) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                '${order.orderNumber} updated to ${nextStatus.label}.',
-              ),
-            ),
-          );
-      }
-      return;
-    }
-
     setState(() => _isUpdatingOrder = true);
     final accessToken = context.read<AuthSessionProvider>().accessToken;
     final jobsProvider = context.read<TechnicianJobsProvider>();
@@ -172,9 +180,15 @@ class _TechnicianHomeViewState extends State<TechnicianHomeView> {
     final homeProvider = context.read<TechnicianHomeProvider>();
     final homeApi = context.read<TechnicianHomeApi>();
     final messenger = ScaffoldMessenger.of(context);
-    final nextStatus = order.status == JobStatus.accepted
-        ? JobStatus.onTheWay
-        : JobStatus.completed;
+    if (order.status != JobStatus.requested &&
+        order.status != JobStatus.accepted &&
+        order.status != JobStatus.onTheWay) {
+      setState(() => _isUpdatingOrder = false);
+      return;
+    }
+    final nextStatus = order.status == JobStatus.onTheWay
+        ? JobStatus.completed
+        : JobStatus.onTheWay;
     try {
       await jobsProvider.updateDeliveryStatus(
         orderId: order.id,
@@ -207,13 +221,6 @@ class _TechnicianHomeViewState extends State<TechnicianHomeView> {
       if (mounted) setState(() => _isUpdatingOrder = false);
     }
   }
-
-  JobStatus _nextStatus(JobStatus status) => switch (status) {
-    JobStatus.requested => JobStatus.accepted,
-    JobStatus.accepted => JobStatus.onTheWay,
-    JobStatus.onTheWay => JobStatus.completed,
-    JobStatus.completed => JobStatus.completed,
-  };
 }
 
 class _WelcomeSummary extends StatelessWidget {
@@ -292,7 +299,7 @@ class _WelcomeSummary extends StatelessWidget {
               const SizedBox(width: 10),
               _SummaryMetric(
                 count: acceptedCount,
-                label: 'Accepted',
+                label: 'On the Way',
                 key: const Key('technician-accepted-count'),
               ),
               const SizedBox(width: 10),
@@ -471,7 +478,11 @@ class _NextJobCard extends StatelessWidget {
             height: 54,
             child: FilledButton(
               key: const Key('technician-dashboard-action'),
-              onPressed: order.status == JobStatus.completed || isUpdating
+              onPressed:
+                  (order.status != JobStatus.requested &&
+                          order.status != JobStatus.accepted &&
+                          order.status != JobStatus.onTheWay) ||
+                      isUpdating
                   ? null
                   : onAdvance,
               style: FilledButton.styleFrom(

@@ -119,7 +119,6 @@ class _ReferralAffiliateAddCustomerSheetState
                           items: ReferralAffiliateProfileProvider.genders,
                           onChanged: (value) => setState(() => _gender = value),
                         ),
-                        _customerTypeField(),
                         /*
                           // 4th Dec 2026 hide after team discussion
                           _dropdown(
@@ -351,34 +350,6 @@ class _ReferralAffiliateAddCustomerSheetState
     );
   }
 
-  Widget _customerTypeField() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InputDecorator(
-        key: const Key('affiliate-add-customer-type'),
-        decoration: _decoration('Customer type *'),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Affiliate / Partner',
-              style: TextStyle(
-                color: _ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              'Manager - Hillcrest Estate (AFF-VSTWJ3)',
-              style: TextStyle(color: _muted, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _dropdown({
     required String keyName,
     required String label,
@@ -434,6 +405,7 @@ class _ReferralAffiliateAddCustomerSheetState
     _formKey.currentState!.save();
     Navigator.of(context).pop(
       ReferralAffiliateCustomer(
+        id: widget.customer?.id,
         name: _name,
         reference: widget.customer?.reference ?? '',
         status: widget.customer?.status ?? AffiliateCustomerStatus.pending,

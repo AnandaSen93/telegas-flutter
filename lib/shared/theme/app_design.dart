@@ -1,5 +1,80 @@
 import 'package:flutter/material.dart';
 
+String profileInitials(String? name) {
+  final parts = (name ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty);
+  if (parts.isEmpty) return '?';
+  final values = parts.toList(growable: false);
+  return values.length == 1
+      ? values.first.substring(0, 1).toUpperCase()
+      : '${values.first.substring(0, 1)}${values.last.substring(0, 1)}'
+            .toUpperCase();
+}
+
+class AppProfileAvatar extends StatelessWidget {
+  const AppProfileAvatar({
+    super.key,
+    required this.name,
+    this.imageUrl,
+    this.radius = 24,
+    this.backgroundColor = AppColors.textMuted,
+    this.foregroundColor = AppColors.navy,
+  });
+
+  final String? name;
+  final String? imageUrl;
+  final double radius;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final normalizedImageUrl = imageUrl?.trim();
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: backgroundColor,
+      foregroundColor: foregroundColor,
+      backgroundImage: normalizedImageUrl == null || normalizedImageUrl.isEmpty
+          ? null
+          : NetworkImage(normalizedImageUrl),
+      child: normalizedImageUrl == null || normalizedImageUrl.isEmpty
+          ? Text(
+              profileInitials(name),
+              style: TextStyle(
+                color: foregroundColor,
+                fontSize: radius * 0.55,
+                fontWeight: FontWeight.w700,
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+Future<T?> showAppBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool useSafeArea = false,
+  bool enableDrag = true,
+  bool showDragHandle = false,
+  Color? backgroundColor,
+  ShapeBorder? shape,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    useSafeArea: useSafeArea,
+    enableDrag: enableDrag,
+    showDragHandle: showDragHandle,
+    backgroundColor: backgroundColor,
+    shape: shape,
+    builder: builder,
+  );
+}
+
 abstract final class AppColors {
   static const white = Color(0xFFFFFFFF);
   static const accent = Color(0xFFF86118);

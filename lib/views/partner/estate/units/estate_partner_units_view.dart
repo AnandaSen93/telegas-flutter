@@ -227,7 +227,7 @@ class _EstatePartnerUnitsViewState extends State<EstatePartnerUnitsView> {
     BuildContext context,
     EstateHousingUnit unit,
   ) async {
-    final action = await showModalBottomSheet<_EstateUnitCardAction>(
+    final action = await showAppBottomSheet<_EstateUnitCardAction>(
       context: context,
       backgroundColor: Colors.white,
       showDragHandle: true,

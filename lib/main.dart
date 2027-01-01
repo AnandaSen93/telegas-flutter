@@ -203,8 +203,24 @@ class _MyAppState extends State<MyApp> {
         scaffoldMessengerKey: _scaffoldMessengerKey,
         title: 'Telegas',
         debugShowCheckedModeBanner: false,
+        themeMode: ThemeMode.light,
         theme: ThemeData(
           fontFamily: AppTypography.bodyFontFamily,
+          snackBarTheme: const SnackBarThemeData(
+            backgroundColor: AppColors.navy,
+            behavior: SnackBarBehavior.floating,
+            elevation: 8,
+            insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(24)),
+            ),
+            contentTextStyle: TextStyle(
+              fontFamily: AppTypography.bodyFontFamily,
+              color: AppColors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
           textTheme: const TextTheme(
             bodySmall: TextStyle(
               fontFamily: AppTypography.bodyFontFamily,

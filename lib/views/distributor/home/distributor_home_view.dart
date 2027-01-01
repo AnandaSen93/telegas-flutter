@@ -11,6 +11,7 @@ import '../notifications/distributor_notifications_view.dart';
 import '../orders/distributor_order_assignment_sheet.dart';
 import '../orders/distributor_orders_api.dart';
 import '../orders/distributor_orders_provider.dart';
+import '../profile/distributor_profile_provider.dart';
 import '../technicians/distributor_add_technician_sheet.dart';
 import '../technicians/distributor_technicians_section.dart';
 import 'distributor_home_api.dart';
@@ -55,9 +56,12 @@ class _DistributorHomeViewState extends State<DistributorHomeView> {
         .watch<DistributorNotificationsProvider>()
         .unreadCount;
     final authSession = context.watch<AuthSessionProvider>();
+    final profile = context.watch<DistributorProfileProvider>();
     final homepageProvider = context.watch<DistributorHomeProvider>();
     final homepage = homepageProvider.homepage;
-    final userName = authSession.user?.name;
+    final userName = profile.name.isEmpty
+        ? authSession.user?.name
+        : profile.name;
 
     return SafeArea(
       child: Column(
@@ -66,6 +70,7 @@ class _DistributorHomeViewState extends State<DistributorHomeView> {
             date: _dateLabel(DateTime.now()),
             unreadCount: unreadCount,
             userName: userName,
+            avatarUrl: profile.avatarUrl,
             onNotifications: () => _openNotifications(context),
           ),
           const Padding(
@@ -331,30 +336,19 @@ class _HomepageError extends StatelessWidget {
   }
 }
 
-String _initials(String? name) {
-  if (name == null || name.isEmpty) return 'D';
-  final parts = name
-      .split(RegExp(r'\s+'))
-      .where((part) => part.isNotEmpty)
-      .toList();
-  if (parts.length == 1) {
-    return parts.first.substring(0, 1).toUpperCase();
-  }
-  return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
-      .toUpperCase();
-}
-
 class _StickyHeader extends StatelessWidget {
   const _StickyHeader({
     required this.date,
     required this.unreadCount,
     required this.userName,
+    required this.avatarUrl,
     required this.onNotifications,
   });
 
   final String date;
   final int unreadCount;
   final String? userName;
+  final String? avatarUrl;
   final VoidCallback onNotifications;
 
   @override
@@ -363,30 +357,17 @@ class _StickyHeader extends StatelessWidget {
     final name = displayName == null || displayName.isEmpty
         ? null
         : displayName;
-    final initials = _initials(name);
-
     return Padding(
       key: const Key('distributor-home-sticky-header'),
       padding: const EdgeInsets.fromLTRB(18, 12, 14, 11),
       child: Row(
         children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFE9DF),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: const TextStyle(
-                color: AppColors.accent,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          AppProfileAvatar(
+            name: name,
+            imageUrl: avatarUrl,
+            radius: 30,
+            backgroundColor: const Color(0xFFFFE9DF),
+            foregroundColor: AppColors.accent,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -591,7 +572,7 @@ class _IncomingOrderSection extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
             ),
             child: const Text(
-              'No unassigned orders right now.',
+              'No assigned orders right now.',
               textAlign: TextAlign.center,
               style: TextStyle(color: _muted),
             ),

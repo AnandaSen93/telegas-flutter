@@ -222,13 +222,54 @@ class _ReferralAffiliateCustomersViewState
     ReferralAffiliateCustomersProvider provider, {
     ReferralAffiliateCustomer? customer,
   }) async {
+    var customerToEdit = customer;
+    if (customer?.id != null) {
+      final customersApi = context.read<ReferralAffiliateCustomersApi>();
+      final accessToken = context.read<AuthSessionProvider>().accessToken ?? '';
+      try {
+        final item = await customersApi.getCustomer(
+          accessToken: accessToken,
+          customerId: customer!.id!,
+        );
+        customerToEdit = ReferralAffiliateCustomer(
+          id: item.id,
+          name: item.name,
+          reference: customer.reference,
+          status: customer.status,
+          note: customer.note,
+          email: item.email,
+          phoneNumber: item.phone,
+          alternatePhone: item.alternatePhone,
+          dateOfBirth: item.dateOfBirth,
+          gender: item.gender,
+          addressLine1: item.addressLine1,
+          addressLine2: item.addressLine2,
+          city: item.city,
+          state: item.state,
+          pincode: item.postalCode,
+          country: item.country,
+        );
+      } catch (error) {
+        if (!context.mounted) return;
+        _showMessage(
+          context,
+          error is ApiException
+              ? error.message
+              : 'Unable to load customer details.',
+        );
+        return;
+      }
+    }
+
+    if (!context.mounted) return;
     final submittedCustomer =
-        await showModalBottomSheet<ReferralAffiliateCustomer>(
+        await showAppBottomSheet<ReferralAffiliateCustomer>(
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
           backgroundColor: Colors.transparent,
-          builder: (_) => ReferralAffiliateAddCustomerSheet(customer: customer),
+          builder: (_) =>
+              ReferralAffiliateAddCustomerSheet(customer: customerToEdit),
         );
     if (!context.mounted || submittedCustomer == null) {
       return;

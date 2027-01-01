@@ -859,7 +859,7 @@ $formattedJson
       }
     }
 
-    return 'Request failed with status $statusCode.';
+    return 'Request failed. Please try again.';
   }
 
   // ------------------------------------------------------------

@@ -11,6 +11,7 @@ import '../jobs/technician_orders_api.dart';
 import '../jobs/technician_jobs_provider.dart';
 import '../notifications/technician_notifications_provider.dart';
 import '../notifications/technician_notifications_view.dart';
+import '../profile/technician_profile_provider.dart';
 
 abstract final class TechnicianColors {
   static const background = Color(0xFFEEF5FA);
@@ -33,6 +34,11 @@ class TechnicianPageHeader extends StatelessWidget {
     final unreadCount = context
         .watch<TechnicianNotificationsProvider>()
         .unreadCount;
+    final profile = context.watch<TechnicianProfileProvider>();
+    final userName = profile.name.isEmpty
+        ? context.read<AuthSessionProvider>().user?.name
+        : profile.name;
+    final avatarUrl = profile.avatarUrl;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 14, 18, 12),
@@ -65,6 +71,14 @@ class TechnicianPageHeader extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          AppProfileAvatar(
+            name: userName,
+            imageUrl: avatarUrl,
+            radius: 22,
+            backgroundColor: const Color(0xFFFFE9DF),
+            foregroundColor: AppColors.accent,
           ),
           const SizedBox(width: 8),
           SizedBox(
@@ -343,7 +357,7 @@ void showTechnicianJobDetails(BuildContext context, TechnicianJob job) {
   final provider = context.read<TechnicianJobsProvider>();
   var isUpdating = false;
   String? updateError;
-  showModalBottomSheet<void>(
+  showAppBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -453,24 +467,21 @@ void showTechnicianJobDetails(BuildContext context, TechnicianJob job) {
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (job.status != JobStatus.completed)
+                if (job.status == JobStatus.requested ||
+                    job.status == JobStatus.accepted ||
+                    job.status == JobStatus.onTheWay)
                   FilledButton(
                     key: const Key('technician-job-advance'),
                     onPressed: isUpdating
                         ? null
                         : () async {
-                            if (job.status == JobStatus.requested) {
-                              provider.advanceJob(job.id);
-                              Navigator.of(sheetContext).pop();
-                              return;
-                            }
                             setSheetState(() {
                               isUpdating = true;
                               updateError = null;
                             });
-                            final nextStatus = job.status == JobStatus.accepted
-                                ? JobStatus.onTheWay
-                                : JobStatus.completed;
+                            final nextStatus = job.status == JobStatus.onTheWay
+                                ? JobStatus.completed
+                                : JobStatus.onTheWay;
                             final accessToken = context
                                 .read<AuthSessionProvider>()
                                 .accessToken;
@@ -571,10 +582,10 @@ class _DetailLine extends StatelessWidget {
 }
 
 String technicianNextActionLabel(JobStatus status) => switch (status) {
-  JobStatus.requested => 'Accept Job',
-  JobStatus.accepted => 'Start Work',
+  JobStatus.requested => 'Start Work',
   JobStatus.onTheWay => 'End Work',
-  JobStatus.completed => 'Completed',
+  JobStatus.accepted => 'Start Work',
+  JobStatus.completed => '',
 };
 
 String _nextActionLabel(JobStatus status) => technicianNextActionLabel(status);

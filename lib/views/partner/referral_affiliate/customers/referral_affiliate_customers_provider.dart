@@ -56,6 +56,7 @@ class ReferralAffiliateCustomersProvider extends ChangeNotifier {
         ..addAll(
           result.items.map(
             (item) => ReferralAffiliateCustomer(
+              id: item.id,
               name: item.name,
               reference: 'TG-CUS-${item.id}',
               status: item.status.toUpperCase() == 'PENDING_VERIFICATION'
@@ -64,6 +65,15 @@ class ReferralAffiliateCustomersProvider extends ChangeNotifier {
               note: item.referralStatus.isEmpty ? null : item.referralStatus,
               email: item.email,
               phoneNumber: item.phone,
+              alternatePhone: item.alternatePhone,
+              dateOfBirth: item.dateOfBirth,
+              gender: item.gender,
+              addressLine1: item.addressLine1,
+              addressLine2: item.addressLine2,
+              city: item.city,
+              state: item.state,
+              pincode: item.postalCode,
+              country: item.country,
             ),
           ),
         );
@@ -133,6 +143,7 @@ class ReferralAffiliateCustomersProvider extends ChangeNotifier {
 
 class ReferralAffiliateCustomer {
   const ReferralAffiliateCustomer({
+    this.id,
     required this.name,
     required this.reference,
     required this.status,
@@ -152,6 +163,7 @@ class ReferralAffiliateCustomer {
     this.country,
   });
 
+  final int? id;
   final String name;
   final String reference;
   final String? note;
@@ -179,6 +191,7 @@ class ReferralAffiliateCustomer {
 
   ReferralAffiliateCustomer copyWith({String? reference}) =>
       ReferralAffiliateCustomer(
+        id: id,
         name: name,
         reference: reference ?? this.reference,
         status: status,

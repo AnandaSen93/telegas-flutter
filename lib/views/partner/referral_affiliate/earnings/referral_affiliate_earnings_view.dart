@@ -208,7 +208,7 @@ class _ReferralAffiliateEarningsViewState
     BuildContext context,
     ReferralAffiliateEarning earning,
   ) {
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

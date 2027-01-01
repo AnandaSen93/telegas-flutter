@@ -65,7 +65,7 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
   }
 
   Future<void> _showSettings(BuildContext context) async {
-    final action = await showModalBottomSheet<_AffiliateSettingsAction>(
+    final action = await showAppBottomSheet<_AffiliateSettingsAction>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -124,7 +124,7 @@ class ReferralAffiliateProfileOptionsView extends StatelessWidget {
     }
 
     if (action == _AffiliateSettingsAction.changePassword) {
-      final message = await showModalBottomSheet<String>(
+      final message = await showAppBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,

@@ -47,7 +47,8 @@ class DistributorOrdersProvider extends ChangeNotifier {
     int page = 1,
     bool forceReload = false,
   }) async {
-    if (_isLoading || (!forceReload && _hasLoaded && page == _page)) return;
+    if (_isLoading && !forceReload) return;
+    if (!forceReload && _hasLoaded && page == _page) return;
     if (accessToken == null || accessToken.trim().isEmpty) {
       _error = 'Your login session has expired. Please sign in again.';
       notifyListeners();

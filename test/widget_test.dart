@@ -1060,7 +1060,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Refill your gas'), findsOneWidget);
     expect(find.text('10 L - GH¢ 55'), findsOneWidget);
-    expect(find.text('GH¢ 105'), findsOneWidget);
+    expect(find.text('GH¢ 55'), findsOneWidget);
     await tester.tap(find.byKey(const Key('service-utility-94')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(
@@ -1119,7 +1119,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('12 L - GH¢ 13').last);
     await tester.pumpAndSettle();
-    expect(find.text('GH¢ 21'), findsOneWidget);
+    expect(find.text('GH¢ 13'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('service-change-address')));
     await tester.tap(find.byKey(const Key('service-change-address')));

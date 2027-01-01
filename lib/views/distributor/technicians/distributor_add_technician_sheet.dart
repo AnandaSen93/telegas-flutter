@@ -11,19 +11,34 @@ Future<void> showDistributorAddTechnicianSheet(BuildContext context) {
   final techniciansApi = context.read<DistributorTechniciansApi>();
   final techniciansProvider = context.read<DistributorTechniciansProvider>();
 
-  return showModalBottomSheet<void>(
+  return showAppBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => MultiProvider(
-      providers: [
-        ChangeNotifierProvider<AuthSessionProvider>.value(value: authSession),
-        Provider<DistributorTechniciansApi>.value(value: techniciansApi),
-        ChangeNotifierProvider<DistributorTechniciansProvider>.value(
-          value: techniciansProvider,
+    builder: (_) => ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            heightFactor: 0.87,
+            child: MultiProvider(
+              providers: [
+                ChangeNotifierProvider<AuthSessionProvider>.value(
+                  value: authSession,
+                ),
+                Provider<DistributorTechniciansApi>.value(
+                  value: techniciansApi,
+                ),
+                ChangeNotifierProvider<DistributorTechniciansProvider>.value(
+                  value: techniciansProvider,
+                ),
+              ],
+              child: const DistributorAddTechnicianSheet(),
+            ),
+          ),
         ),
-      ],
-      child: const DistributorAddTechnicianSheet(),
+      ),
     ),
   );
 }

@@ -39,7 +39,7 @@ class _TechnicianJobsViewState extends State<TechnicianJobsView> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TechnicianJobsProvider>();
-    final jobs = provider.searchJobs(provider.activeJobs, _query);
+    final jobs = provider.searchJobs(provider.assignedJobs, _query);
 
     return SafeArea(
       bottom: false,

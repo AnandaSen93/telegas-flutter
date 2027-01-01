@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/theme/app_design.dart';
+import '../../shared/auth/auth_session_provider.dart';
 import '../history/technician_history_view.dart';
+import '../history/technician_history_api.dart';
 import '../home/technician_home_view.dart';
+import '../jobs/technician_jobs_provider.dart';
 import '../jobs/technician_jobs_view.dart';
+import '../jobs/technician_orders_api.dart';
 import '../profile/technician_profile_view.dart';
 import '../shared/technician_widgets.dart';
 import 'technician_menu_provider.dart';
@@ -58,15 +64,41 @@ class TechnicianMenuView extends StatelessWidget {
                       key: Key('technician-menu-tab-$index'),
                       tab: _tabs[index],
                       selected: index == selectedTab,
-                      onTap: () => context
-                          .read<TechnicianMenuProvider>()
-                          .selectTab(index),
+                      onTap: () {
+                        if (index == selectedTab) return;
+                        context.read<TechnicianMenuProvider>().selectTab(index);
+                        _loadSelectedTechnicianPage(context, index);
+                      },
                     ),
                   ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+void _loadSelectedTechnicianPage(BuildContext context, int index) {
+  final authSession = context.read<AuthSessionProvider>();
+  final provider = context.read<TechnicianJobsProvider>();
+  final accessToken = authSession.accessToken;
+
+  if (index == 1) {
+    unawaited(
+      provider.loadOrders(
+        context.read<TechnicianOrdersApi>(),
+        accessToken: accessToken,
+        forceReload: true,
+      ),
+    );
+  } else if (index == 2) {
+    unawaited(
+      provider.loadHistory(
+        context.read<TechnicianHistoryApi>(),
+        accessToken: accessToken,
+        forceReload: true,
       ),
     );
   }

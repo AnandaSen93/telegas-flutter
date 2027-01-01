@@ -76,6 +76,30 @@ class ReferralAffiliateCustomersApi {
       _objectMap(response['data'], 'data'),
     );
   }
+
+  Future<AffiliateCustomerItem> getCustomer({
+    required String accessToken,
+    required int customerId,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.customerById(customerId),
+      accessToken: accessToken,
+    );
+    if (response['status'] != true) {
+      final message = response['message'];
+      throw ApiException(
+        message: message is String && message.trim().isNotEmpty
+            ? message
+            : 'Unable to load customer details.',
+      );
+    }
+
+    final data = _objectMap(response['data'], 'data');
+    final customer = data['customer'] is Map
+        ? Map<String, Object?>.from(data['customer'] as Map)
+        : data;
+    return AffiliateCustomerItem.fromJson({...data, ...customer});
+  }
 }
 
 class ReferralAffiliateCustomerPage {
@@ -123,21 +147,65 @@ class AffiliateCustomerItem {
     required this.status,
     required this.createdAt,
     required this.referralStatus,
+    this.alternatePhone,
+    this.dateOfBirth,
+    this.gender,
+    this.addressLine1,
+    this.addressLine2,
+    this.city,
+    this.state,
+    this.postalCode,
+    this.country,
   });
 
   factory AffiliateCustomerItem.fromJson(Map<String, Object?> json) {
+    final customer = json['customer'] is Map
+        ? Map<String, Object?>.from(json['customer'] as Map)
+        : json;
+    final address = customer['address'] is Map
+        ? Map<String, Object?>.from(customer['address'] as Map)
+        : customer['shipping_address'] is Map
+        ? Map<String, Object?>.from(customer['shipping_address'] as Map)
+        : customer['addresses'] is List
+        ? _defaultAddress(customer['addresses'] as List)
+        : const <String, Object?>{};
     final referral = json['referral'];
     final referralMap = referral is Map
         ? Map<String, Object?>.from(referral)
         : const <String, Object?>{};
+    final dateOfBirth = _optionalString(customer, 'date_of_birth');
     return AffiliateCustomerItem(
-      id: _requiredInt(json, 'id'),
-      name: _requiredString(json, 'name'),
-      email: _requiredString(json, 'email'),
-      phone: _requiredString(json, 'phone'),
-      status: _requiredString(json, 'status'),
-      createdAt: _requiredString(json, 'created_at'),
+      id: _requiredInt(customer, 'id'),
+      name: _requiredString(customer, 'name'),
+      email: _requiredString(customer, 'email'),
+      phone: _requiredString(customer, 'phone'),
+      status: _requiredString(customer, 'status'),
+      createdAt: _optionalString(customer, 'created_at') ?? '',
       referralStatus: _optionalString(referralMap, 'referral_status') ?? '',
+      alternatePhone: _optionalString(customer, 'alternate_phone'),
+      dateOfBirth: dateOfBirth == null || dateOfBirth.isEmpty
+          ? null
+          : DateTime.tryParse(dateOfBirth),
+      gender: _optionalString(customer, 'gender'),
+      addressLine1:
+          _optionalString(customer, 'address_line1') ??
+          _optionalString(address, 'address_line1'),
+      addressLine2:
+          _optionalString(customer, 'address_line2') ??
+          _optionalString(address, 'address_line2'),
+      city:
+          _optionalString(customer, 'city') ?? _optionalString(address, 'city'),
+      state:
+          _optionalString(customer, 'state') ??
+          _optionalString(address, 'state') ??
+          _optionalString(address, 'state_region'),
+      postalCode:
+          _optionalString(customer, 'postal_code') ??
+          _optionalString(customer, 'pincode') ??
+          _optionalString(address, 'postal_code'),
+      country:
+          _optionalString(customer, 'country') ??
+          _optionalString(address, 'country'),
     );
   }
 
@@ -148,6 +216,27 @@ class AffiliateCustomerItem {
   final String status;
   final String createdAt;
   final String referralStatus;
+  final String? alternatePhone;
+  final DateTime? dateOfBirth;
+  final String? gender;
+  final String? addressLine1;
+  final String? addressLine2;
+  final String? city;
+  final String? state;
+  final String? postalCode;
+  final String? country;
+}
+
+Map<String, Object?> _defaultAddress(List<Object?> addresses) {
+  for (final value in addresses) {
+    if (value is! Map) continue;
+    final address = Map<String, Object?>.from(value);
+    if (address['is_default'] == true) return address;
+  }
+  for (final value in addresses) {
+    if (value is Map) return Map<String, Object?>.from(value);
+  }
+  return const <String, Object?>{};
 }
 
 Map<String, Object?> _objectMap(Object? value, String field) {

@@ -61,7 +61,7 @@ class EstatePartnerProfileOptionsView extends StatelessWidget {
   }
 
   Future<void> _showSettings(BuildContext context) async {
-    final action = await showModalBottomSheet<_EstateSettingsAction>(
+    final action = await showAppBottomSheet<_EstateSettingsAction>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -120,7 +120,7 @@ class EstatePartnerProfileOptionsView extends StatelessWidget {
     }
 
     if (action == _EstateSettingsAction.changePassword) {
-      final message = await showModalBottomSheet<String>(
+      final message = await showAppBottomSheet<String>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.white,

@@ -197,7 +197,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView> {
   }
 
   Future<void> _showImageSourceOptions(CustomerProfileProvider provider) async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showAppBottomSheet<ImageSource>(
       context: context,
       backgroundColor: AppColors.navy,
       builder: (context) => SafeArea(

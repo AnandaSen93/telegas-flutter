@@ -9,6 +9,7 @@ import '../notifications/notification_list_view.dart';
 import '../notifications/notification_provider.dart';
 import '../others/others_view.dart';
 import '../profile/customer_profile_view.dart';
+import '../profile/customer_profile_provider.dart';
 import '../services/customer_services_view.dart';
 import 'menu_provider.dart';
 
@@ -26,7 +27,11 @@ class MenuView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<MenuProvider>();
     final unreadCount = context.watch<NotificationProvider>().unreadCount;
-    final userName = context.watch<AuthSessionProvider>().user?.name;
+    final authSession = context.watch<AuthSessionProvider>();
+    final profile = context.watch<CustomerProfileProvider>();
+    final userName = profile.name.isEmpty
+        ? authSession.user?.name
+        : profile.name;
 
     return PopScope(
       canPop: false,
@@ -51,7 +56,11 @@ class MenuView extends StatelessWidget {
               child: Column(
                 children: [
                   if (provider.selectedIndex == 0)
-                    _HomeHeader(unreadCount: unreadCount, userName: userName),
+                    _HomeHeader(
+                      unreadCount: unreadCount,
+                      userName: userName,
+                      avatarUrl: profile.avatarUrl,
+                    ),
                   Expanded(
                     child: _buildSelectedContent(provider.selectedIndex),
                   ),
@@ -130,10 +139,15 @@ class MenuView extends StatelessWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.unreadCount, required this.userName});
+  const _HomeHeader({
+    required this.unreadCount,
+    required this.userName,
+    required this.avatarUrl,
+  });
 
   final int unreadCount;
   final String? userName;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -143,10 +157,12 @@ class _HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 16, 0),
       child: Row(
         children: [
-          const CircleAvatar(
+          AppProfileAvatar(
+            name: displayName,
+            imageUrl: avatarUrl,
             radius: 25,
             backgroundColor: AppColors.textMuted,
-            child: Icon(Icons.person, color: AppColors.mediumBlue, size: 30),
+            foregroundColor: AppColors.mediumBlue,
           ),
           const SizedBox(width: 12),
           Expanded(
